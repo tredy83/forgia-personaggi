@@ -6,7 +6,8 @@
   const ENG = { abjuration: 'abiurazione', enchantment: 'ammaliamento', conjuration: 'evocazione', divination: 'divinazione', evocation: 'invocazione', illusion: 'illusione', necromancy: 'necromanzia', transmutation: 'trasmutazione' };
   const CLASSI = [['mago', 'Mago'], ['bardo', 'Bardo'], ['chierico', 'Chierico'], ['druido', 'Druido'], ['stregone', 'Stregone'], ['warlock', 'Warlock'], ['ranger', 'Ranger'], ['paladino', 'Paladino']];
   const DORSI = [['pergamena', 'Pergamena (a colori)'], ['nero', 'Nero con drago (molto inchiostro)'], ['bianco', 'Bianco (risparmia inchiostro)']];
-  const OPZ0 = { truc: true, prep: true, libro: false, dorso: 'pergamena' };
+  const OPZ0 = { truc: true, prep: true, libro: false, dorso: 'pergamena', testo: 'completo' };
+  const TESTI = [['completo', 'Completo (testo del manuale, ridotto)'], ['bimbi', 'Per bambini (solo cosa succede in combattimento)']];
   /* correzione di allineamento del retro (mm): dipende dalla stampante; salvata su questo dispositivo */
   const dorsoOff = () => { let o = {}; try { o = JSON.parse(G.localStorage.getItem('forgia_dorso') || '{}'); } catch (e) { /* niente */ } const n = (v, d) => (Number.isFinite(+v) && v !== '' && v != null ? +v : d); return { x: n(o.x, 2), y: n(o.y, 1) }; };
   X.dorsoOff = dorsoOff;
@@ -49,11 +50,11 @@
     return h + '</p>';
   }
 
-  function creaCarta(s, parte, tot, bn) {
-    const k = scuolaKey(s); const c = bn ? '#3a3a3a' : COL[k]; const el = document.createElement('div'); el.className = 'carta' + (bn ? ' bn' : ''); el.style.setProperty('--c', c); el.style.setProperty('--cd', scuri(c));
+  function creaCarta(s, parte, tot, bn, bimbi) {
+    const k = scuolaKey(s); const c = bn ? '#3a3a3a' : COL[k]; const el = document.createElement('div'); el.className = 'carta' + (bn ? ' bn' : '') + (bimbi ? ' bimbi' : ''); el.style.setProperty('--c', c); el.style.setProperty('--cd', scuri(c));
     const man = String(s.comp || '').replace(/\([^)]*\)/g, ''); const V = /\bV\b/.test(man), So = /\bS\b/.test(man), Ma = /\bM\b/.test(man);
     const band = [s.scuola, s.rituale ? 'Rituale' : '', s.conc ? 'Concentrazione' : ''].filter(Boolean).join(' · ') + (tot > 1 ? ' · carta ' + parte + '/' + tot : '');
-    const rif = D.fonteEtichetta(s, true) + (s.sintesi ? ' · sintesi' : '') + (D.TESTO_CARTA && D.TESTO_CARTA[s.id] ? ' · testo ridotto' : '');
+    const rif = D.fonteEtichetta(s, true) + (s.sintesi ? ' · sintesi' : '') + (bimbi ? ' · testo per bambini' : (D.TESTO_CARTA && D.TESTO_CARTA[s.id] ? ' · testo ridotto' : ''));
     el.innerHTML = '<div class="c-bar"></div><img class="c-sc" src="carte/scuola_' + k + '.png" alt="">'
       + '<div class="c-nome">' + esc(s.nome.replace(/\s*\(.*\)\s*$/, '')) + '</div><div class="c-liv">Liv ' + s.liv + '</div>'
       + '<div class="c-r" style="top:14.8mm">Gittata</div><div class="c-v" style="top:14.8mm">' + esc(fmtGitt(s.gittata)) + '</div>'
@@ -71,16 +72,16 @@
   }
 
   // costruisce le carte (con eventuale divisione dei testi lunghi) dentro il contenitore "stage" già in pagina
-  function costruisci(lista, stage, bn) {
+  function costruisci(lista, stage, bn, bimbi) {
     const carte = [];
     lista.forEach((s) => {
-      const tk = tokens(s); const SIZES = [7, 6.6, 6.2, 5.9, 5.7, 5.5, 5.3];
-      const prova = (card, arr, pre, post, size) => { const txt = card.querySelector('.c-txt'); const inn = card.querySelector('.c-in'); txt.style.fontSize = size + 'pt'; inn.innerHTML = tokHtml(arr, pre, post); return inn.offsetHeight <= txt.clientHeight - 5; };
+      const tk = bimbi ? [] : tokens(s); const SIZES = [7, 6.6, 6.2, 5.9, 5.7, 5.5, 5.3];
+      const prova = (card, arr, pre, post, size) => { const txt = card.querySelector('.c-txt'); const inn = card.querySelector('.c-in'); txt.style.fontSize = size + 'pt'; inn.innerHTML = bimbi ? X.riassuntoBimbiHtml(s) : tokHtml(arr, pre, post); return inn.offsetHeight <= txt.clientHeight - 5; };
       // quante carte servono? prima prova a stare in una sola
-      let c0 = creaCarta(s, 1, 1, bn); stage.appendChild(c0);
+      let c0 = creaCarta(s, 1, 1, bn, bimbi); stage.appendChild(c0);
       // il corpo si rimpicciolisce a piccoli passi finché tutto il testo sta nel riquadro
       let ok = false;
-      for (let sz = 7; sz >= 3.4; sz = Math.round((sz - 0.1) * 10) / 10) if (prova(c0, tk, false, false, sz)) { ok = true; break; }
+      for (let sz = bimbi ? 11 : 7; sz >= 3.4; sz = Math.round((sz - 0.1) * 10) / 10) if (prova(c0, tk, false, false, sz)) { ok = true; break; }
       rifinisci(c0); carte.push(c0); c0.dataset.fit = ok ? '1' : '0';
     });
     return carte;
@@ -93,7 +94,7 @@
     const stage = document.createElement('div'); stage.style.cssText = 'position:absolute;left:-9999px;top:0;width:63mm;height:88mm'; document.body.appendChild(stage);
     try {
       await Promise.allSettled(['13pt Ringbearer', '9pt MPlantin', 'bold 9pt MPlantin', 'italic 9pt MPlantin'].map((f) => document.fonts.load(f)));
-      const carte = costruisci(lista, stage);
+      const carte = costruisci(lista, stage, false, o.testo === 'bimbi' && !!X.riassuntoBimbiHtml);
       const doc = document.createElement('div'); doc.className = 'carte-doc';
       for (let i = 0; i < carte.length; i += 9) {
         const gruppo = carte.slice(i, i + 9);
@@ -137,11 +138,12 @@
     const chk = (k, et) => '<label><input type="checkbox" data-az="carteOpt" data-k="' + k + '"' + (o[k] ? ' checked' : '') + '> ' + et + '</label>';
     return '<div class="card carte-opz" id="sez-carte"><h3>🃏 Carte incantesimo</h3><p class="mute">Stampa le carte degli incantesimi scelti: 9 per foglio A4, con un foglio di fronti e uno di dorsi (stampa fronte-retro sul lato lungo). Dopo la stampa ritaglia lungo i bordi.</p>'
       + '<p>' + chk('truc', 'Trucchetti') + chk('prep', 'Conosciuti / preparati') + chk('libro', 'Tutti gli incantesimi del libro') + '</p>'
+      + '<div class="riga"><label>Testo delle carte <select data-az="carteOpt" data-k="testo">' + TESTI.map((d) => '<option value="' + d[0] + '"' + (o.testo === d[0] ? ' selected' : '') + '>' + d[1] + '</option>').join('') + '</select></label></div>'
       + '<div class="riga"><label>Dorso <select data-az="carteOpt" data-k="dorso">' + DORSI.map((d) => '<option value="' + d[0] + '"' + (o.dorso === d[0] ? ' selected' : '') + '>' + d[1] + '</option>').join('') + '</select></label></div>'
       + X.dorsoUI()
       + '<p><span class="chip">' + n + ' incantesimi selezionati</span> <button class="oro" data-az="carteAnteprima">👁 Crea anteprima</button> <button data-az="carteStampa">🖨 Stampa carte</button></p>'
       + '<div id="carte-prev"></div>'
-      + '<p class="mute" style="font-size:.78rem">Ogni incantesimo occupa una sola carta: i testi più lunghi sono in versione ridotta. Per gli incantesimi non SRD il testo è una sintesi. Grafica ispirata a nBeebz\'s 5e Spell Cards (CC BY-NC-SA 4.0, uso non commerciale): vedi carte/CREDITI.txt.</p></div>';
+      + '<p class="mute" style="font-size:.78rem">Ogni incantesimo occupa una sola carta: i testi più lunghi sono in versione ridotta. Con «Per bambini» la carta riporta solo ciò che succede in gioco (tiro per colpire, salvezza, danni, cure, area, potenziamento). Per gli incantesimi non SRD il testo è una sintesi. Grafica ispirata a nBeebz\'s 5e Spell Cards (CC BY-NC-SA 4.0, uso non commerciale): vedi carte/CREDITI.txt.</p></div>';
   };
 
   X.azioniCarte = function (c) {

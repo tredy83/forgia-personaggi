@@ -142,7 +142,6 @@ td.az{white-space:nowrap}
 @page uff{size:A4;margin:0}
 .uffpag{position:relative;width:594pt;height:783pt;overflow:hidden;margin:0 auto 1rem;background:#fff;box-shadow:var(--ombra);page:uff}
 .uf-bg{position:absolute;left:0;top:0;width:594pt;height:783pt}
-.uf-col{position:absolute;mix-blend-mode:multiply;opacity:.7;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .uf-leg{position:absolute;left:20pt;top:99pt;width:554pt;display:flex;justify-content:space-between;font:700 6.6pt Arial,sans-serif;color:#222}
 .uf-leg span{display:flex;align-items:center;gap:3pt}
 .uf-leg i{display:inline-block;width:9pt;height:9pt;border:.6pt solid #222;border-radius:2pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -205,3 +204,8 @@ td.az{white-space:nowrap}
 .ldm{min-height:0!important}
 .ldm-foot{margin-top:2.5mm;padding-top:2mm}
 .ldm{display:block!important;width:auto}
+
+/* modello bimbi: testo scritto quasi nero per leggersi sui colori */
+.uffpag.bimbi .uf-t,.uffpag.bimbi .uf-b{color:#000;font-weight:600}
+
+.uf-b .arm-d{font-weight:700;-webkit-text-stroke:0;color:inherit;background:none}

@@ -48,8 +48,8 @@
   function dati(ch) {
     const d = M.derive(ch);
     return {
-      id: ch.id, nome: ch.nome || '', giocatore: gio(ch), razza: d.razza ? d.razza.nome.replace(/\s*\(.*\)/, '') + (d.sub ? ' (' + d.sub.nome + ')' : '') : '',
-      classe: d.classi.map((c) => c.def.nome + ' ' + c.livello).join(' / '), bg: d.sfondo ? d.sfondo.nome : '', all: ch.allineamento || '', liv: d.tot, ca: d.ca, pf: d.pf, pp: d.percezionePassiva,
+      id: ch.id, nome: ch.nome || '', giocatore: gio(ch), razza: d.razza ? (() => { const base = d.razza.nome.replace(/\s*\(.*\)/, ''); return d.sub ? (norm(d.sub.nome).startsWith(norm(base)) ? d.sub.nome : base + ' (' + d.sub.nome + ')') : base; })() : '',
+      classe: d.classi.map((c) => c.def.nome).join(' / '), bg: d.sfondo ? d.sfondo.nome : '', all: ch.allineamento || '', liv: d.tot, ca: d.ca, pf: d.pf, pp: d.percezionePassiva,
       att: (d.attacchi || []).slice(0, 4).map((a) => ({ n: a.nome, b: a.bonus, d: a.danno })), campagna: ch.campagna || '',
       note: typeof ch.noteDM === 'string' ? ch.noteDM : noteAuto(ch, d), modificata: typeof ch.noteDM === 'string',
     };
@@ -63,10 +63,10 @@
   const at = (x, y, w, h, cls, html) => '<div class="pa ' + cls + '" style="left:' + U(x) + ';top:' + U(y) + ';width:' + U(w) + ';height:' + U(h) + '">' + html + '</div>';
   function cardHTML(t, k) {
     const [ax, ay] = ANC[k];
-    const campo = (x, y, w, txt, c) => at(x, y, w, 12, 'pf ' + (c || ''), '<b>' + esc(txt) + '</b>');
+    const campo = (x, y, w, txt, c) => at(x, y, w, 12, 'pf ' + (c || ''), '<b>' + esc(txt) + '</b>').replace('class="pa pf ', 'data-t="' + esc(txt) + '" class="pa pf ');
     let h = campo(-27, -14, 79, t.nome, 'nm') + campo(57, -14, 79, t.giocatore, 'nm')
-      + campo(-25, 3, 40, t.razza) + campo(16, 3, 41, t.classe) + campo(57, 3, 43, t.bg) + campo(101, 3, 36, t.all)
-      + at(-25, 29, 50, 25, 'num', '<b>' + t.liv + '</b>') + at(36, 29, 37, 25, 'num', '<b>' + t.ca + '</b>') + at(84, 29, 36, 25, 'num', '<b>' + t.pf + '</b>')
+      + campo(-27, 3, 46, t.razza) + campo(20, 3, 37, t.classe) + campo(57, 3, 43, t.bg) + campo(101, 3, 36, t.all)
+      + at(-19.8, 32, 50, 25, 'num', '<b>' + t.liv + '</b>') + at(34.8, 32, 37, 25, 'num', '<b>' + t.ca + '</b>') + at(84, 29, 36, 25, 'num', '<b>' + t.pf + '</b>')
       + at(-37, 74, 25, 21, 'num pp', '<b>' + t.pp + '</b>');
     /* riquadro unico: copre i cinque riquadri stampati (tratti, ideali, legami, debolezze, note) */
     const X0 = -30, Y0 = 99.5, W = 161, H = 138.5; const att = t.att.slice(0, 3);
@@ -96,10 +96,21 @@
     }
     return out.join('');
   }
+  const U6 = 'calc(var(--u)*6.4)', H6 = 'calc(var(--u)*12.8)';
   function fit(root) {
     const rid = (el, z0, zmin, w) => { let z = z0; el.style.fontSize = 'calc(var(--u)*' + z + ')'; while (z > zmin && (w ? el.firstChild.offsetWidth > el.clientWidth : el.scrollHeight > el.clientHeight + 1)) { z -= 0.2; el.style.fontSize = 'calc(var(--u)*' + z.toFixed(1) + ')'; } };
     root.querySelectorAll('.nt').forEach((el) => rid(el, 6.8, 3.8, false));
-    root.querySelectorAll('.pf').forEach((el) => rid(el, el.classList.contains('nm') ? 9 : 7.5, 3.4, true));
+    root.querySelectorAll('.pf').forEach((el) => {
+      const nm = el.classList.contains('nm'); rid(el, nm ? 9 : 7.5, nm ? 3.4 : 5.6, true);
+      if (nm || !(el.firstChild.offsetWidth > el.clientWidth)) return;
+      // troppo lungo per restare leggibile su una riga: due righe (a capo prima della parentesi, o a metà), senza invadere le diciture vicine
+      const t = el.dataset.t || el.textContent; let a, b; const par = t.indexOf(' (');
+      if (par > 0) { a = t.slice(0, par); b = t.slice(par + 1); } else { const w = t.split(/\s+/); if (w.length < 2) { rid(el, 5.6, 3.4, true); return; } let best = null; for (let i = 1; i < w.length; i++) { const x = w.slice(0, i).join(' '), y = w.slice(i).join(' '); const m = Math.max(x.length, y.length); if (!best || m < best.m) best = { x, y, m }; } a = best.x; b = best.y; }
+      el.style.top = U6; el.style.height = H6; el.style.alignItems = 'center';
+      el.firstChild.style.textAlign = 'center'; el.firstChild.style.lineHeight = '1.02'; el.firstChild.innerHTML = esc(a) + '<br>' + esc(b);
+      let z = 6; el.style.fontSize = 'calc(var(--u)*6)';
+      while (z > 3.6 && (el.firstChild.offsetWidth > el.clientWidth || el.firstChild.offsetHeight > el.clientHeight + 1)) { z -= 0.2; el.style.fontSize = 'calc(var(--u)*' + z.toFixed(1) + ')'; }
+    });
     root.querySelectorAll('.camp').forEach((el) => rid(el, 21, 8, true));
     root.querySelectorAll('.pnote').forEach((el) => rid(el, 7.5, 4.5, false));
   }

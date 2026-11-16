@@ -27,6 +27,51 @@
   const DOT = (x, y, k) => '<i class="uf-dot ' + (k || '') + '" style="left:' + (x - 3.2) + 'pt;top:' + (y - 3.2) + 'pt"></i>';
   const RING = (x, y) => '<i class="uf-ring" style="left:' + (x - 4) + 'pt;top:' + (y - 4) + 'pt"></i>';
 
+
+  // --- testi che si adattano al riquadro: font il più grande possibile, a capo se serve (stima prudente della larghezza: 0.55 em per carattere) ---
+  const CW = 0.55;
+  // campo dell'intestazione: una riga se resta leggibile (>= 7,5 pt), altrimenti due righe un po' più piccole ma comunque grandi
+  const CAMPO = (x, yUna, yDue, txt, w) => {
+    txt = String(txt == null ? '' : txt).trim(); if (!txt) return '';
+    const s1 = Math.min(9, w / (txt.length * CW));
+    if (s1 >= 7.5) return T(x, yUna, txt, { s: Math.round(s1 * 10) / 10, w });
+    const par = txt.split(/\s+/); let best = null;
+    for (let i = 1; i < par.length; i++) { const a = par.slice(0, i).join(' '), b = par.slice(i).join(' '); const m = Math.max(a.length, b.length); if (!best || m < best.m) best = { a, b, m }; }
+    if (!best) return T(x, yUna, txt, { s: Math.max(4.8, Math.round(s1 * 10) / 10), w });   // una sola parola lunghissima
+    const s2 = Math.max(5.2, Math.min(8.2, w / (best.m * CW)));
+    const sz = Math.round(s2 * 10) / 10;
+    return '<div class="uf-b" style="left:' + x + 'pt;top:' + yDue + 'pt;width:' + w + 'pt;height:' + (sz * 2.1) + 'pt;font-size:' + sz + 'pt;line-height:' + (sz * 1.05) + 'pt">' + ESC(best.a + '\n' + best.b) + '</div>';
+  };
+  // riquadro di testo libero: sceglie il corpo più grande che ci sta (da max a min)
+  const ADATTA = (x, y, w, h, txt, max, min) => {
+    txt = String(txt || ''); if (!txt.trim()) return '';
+    let s = max;
+    for (; s > min; s -= 0.25) {
+      const cpl = Math.max(4, Math.floor(w / (s * 0.6)));
+      const righe = txt.split('\n').reduce((n, p) => n + Math.max(1, Math.ceil(p.length / cpl)), 0);
+      if (righe * s * 1.22 <= h - 1) break;
+    }
+    return B(x, y, w, h, txt, Math.round(s * 100) / 100, Math.round(s * 1.22 * 100) / 100);
+  };
+  // riga delle armi: nome | bonus | danni (dadi in evidenza, tipo sotto o accanto)
+  const CELLA = (x, y, w, h, html, al) => '<div class="uf-b" style="left:' + x + 'pt;top:' + y + 'pt;width:' + w + 'pt;height:' + h + 'pt;display:flex;align-items:center;justify-content:' + (al || 'flex-start') + ';white-space:normal;line-height:1.02">' + html + '</div>';
+  const ARMA = (a, y, fmt) => {
+    const H = 16.5;
+    // nome: una riga a corpo grande, altrimenti due righe
+    const nm = String(a.nome || ''); const n1 = Math.min(10, 60 / (nm.length * CW));
+    const nome = n1 >= 7.5 ? '<span style="font-size:' + Math.round(n1 * 10) / 10 + 'pt">' + ESC(nm) + '</span>'
+      : '<span style="font-size:' + Math.max(5.5, Math.round(Math.min(8, 120 / (nm.length * CW)) * 10) / 10) + 'pt;line-height:1.02;display:block">' + ESC(nm) + '</span>';
+    // danni: "1d8+1 taglienti" -> dadi grandi + tipo piccolo
+    const m = String(a.danno || '').match(/^([0-9dD+\-−\s]+?)\s+(\D.*)$/);
+    const dadi = m ? m[1].trim() : String(a.danno || ''); const tipo = m ? m[2] : '';
+    const sD = Math.max(6, Math.min(10.5, 58 / (dadi.length * 0.62)));
+    let dan;
+    if (!tipo) dan = '<b class="arm-d" style="font-size:' + Math.round(sD * 10) / 10 + 'pt">' + ESC(dadi) + '</b>';
+    else if ((dadi.length * sD * 0.62 + tipo.length * 6.3 * CW + 2) <= 58) dan = '<b class="arm-d" style="font-size:' + Math.round(sD * 10) / 10 + 'pt">' + ESC(dadi) + '</b>&nbsp;<span style="font-size:6.3pt">' + ESC(tipo) + '</span>';
+    else dan = '<span style="display:block;text-align:left"><b class="arm-d" style="font-size:' + Math.round(Math.min(sD, 9) * 10) / 10 + 'pt;display:block">' + ESC(dadi) + '</b><span style="font-size:5.8pt;display:block">' + ESC(tipo) + '</span></span>';
+    return CELLA(217, y, 64, H, nome) + CELLA(284, y, 33, H, '<b class="arm-d" style="font-size:11.5pt">' + ESC(fmt(a.bonus)) + '</b>', 'center') + CELLA(321, y, 60, H, dan);
+  };
+
   const SKILL_ROWS = [['acrobazia', 317], ['addestrare', 330], ['arcano', 344], ['atletica', 357], ['furtivita', 371], ['indagare', 384], ['inganno', 398], ['intimidire', 411], ['intrattenere', 425], ['intuizione', 438], ['medicina', 452], ['natura', 465], ['percezione', 479], ['persuasione', 492], ['rapidita', 506], ['religione', 519], ['sopravvivenza', 533], ['storia', 546]];
   const SAVE_ROWS = [202, 215, 229, 242, 256, 269];
   const AB_BOX = [135, 207, 278, 350, 422, 493];
@@ -48,8 +93,8 @@
 
   // colori del modello "bimbi": [tinta, nome]
   X.COLORI_BIMBI = {
-    iniziativa: ['#ffd23f', 'Giallo'], ca: ['#5b7bff', 'Blu'], pf: ['#ff5a5a', 'Rosso'],
-    armi: ['#4fcf6a', 'Verde'], abilita: ['#35c9e0', 'Azzurro'], caratt: ['#c77dff', 'Viola'],
+    iniziativa: ['#ffd23f', 'Giallo'], ca: ['#6f8cff', 'Blu'], pf: ['#ff7a7a', 'Rosso'],
+    armi: ['#5fd67a', 'Verde'], abilita: ['#4fd3e8', 'Azzurro'], caratt: ['#cf8bff', 'Viola'],
   };
 
 
@@ -81,8 +126,8 @@
     /* ---------- PAGINA 1 ---------- */
     h += C(143, 63.5, ch.nome || '', FS(ch.nome, 15, 185), 185);
     const tcl = clTxt + (subTxt ? ' – ' + subTxt : '');
-    h += T(264, 44, tcl, { s: FS(tcl, 8.5, 108), w: 108 }) + T(377, 44, d.sfondo.nome, { s: FS(d.sfondo.nome, 8.5, 92), w: 92 }) + T(473, 44, gio, { s: FS(gio, 8.5, 92), w: 92 });
-    h += T(264, 70, razzaTxt, { s: FS(razzaTxt, 8.5, 108), w: 108 }) + T(377, 70, ch.allineamento || '', { s: FS(ch.allineamento, 8.5, 92), w: 92 }) + T(473, 70, dt.xp || '', { s: FS(dt.xp, 8.5, 92), w: 92 });
+    h += CAMPO(264, 44, 41, tcl, 108) + CAMPO(377, 44, 41, d.sfondo.nome, 92) + CAMPO(473, 44, 41, gio, 92);
+    h += CAMPO(264, 70, 67.5, razzaTxt, 108) + CAMPO(377, 70, 67.5, ch.allineamento || '', 92) + CAMPO(473, 70, 67.5, dt.xp || '', 92);
     D.ABIL.forEach((a, i) => {
       h += C(50.5, AB_BOX[i] + 25, fmt(d.mods[a]), 17, 50) + C(50.5, AB_OVAL[i], f[a], 10, 30);
     });
@@ -103,8 +148,8 @@
     h += C(256, 331, d.dadiVita, 11, 76);
     // attacchi (3 righe grigie + righe sotto)
     const att = d.attacchi;
-    const attY = [386.5, 407.5, 427.5];
-    att.slice(0, 3).forEach((a, i) => { h += T(218, attY[i], a.nome, { s: FS(a.nome, 7.5, 62), w: 62 }) + T(285, attY[i], fmt(a.bonus), { s: 8.5, w: 31, a: 'center', b: 1 }) + T(321, attY[i] + (a.danno.length > 14 ? 0.5 : 0), a.danno, { s: a.danno.length > 14 ? 6 : 7, w: 60 }); });
+    const attY = [384.4, 405.2, 425.8];
+    att.slice(0, 3).forEach((a, i) => { h += ARMA(a, attY[i], fmt); });
     const extra = att.slice(3).map((a) => a.nome + '  ' + fmt(a.bonus) + '  ' + a.danno);
     if (d.attacchiPerAzione > 1) extra.unshift('Attacchi per azione: ' + d.attacchiPerAzione);
     h += B(216, 441.5, 168, 112, extra.join('\n'), 7, 11);
@@ -118,7 +163,7 @@
     const eq = [(arma.id !== 'nessuna' ? 'Armatura: ' + arma.nome : ''), (ch.scudo ? 'Scudo' : ''), ch.equip].filter(Boolean).join('\n');
     h += B(264, 584.2, 120, 164, eq, 6.8, 11);
     // personalità
-    h += B(414, 132, 152, 58, dt.tratti || '', 6.8, 9) + B(414, 201, 152, 45, dt.ideali || '', 6.8, 9) + B(414, 257, 152, 45, dt.legami || '', 6.8, 9) + B(414, 311, 152, 46, dt.difetti || '', 6.8, 9);
+    h += ADATTA(414, 132, 152, 58, dt.tratti, 9.5, 5.5) + ADATTA(414, 201, 152, 45, dt.ideali, 9.5, 5.5) + ADATTA(414, 257, 152, 45, dt.legami, 9.5, 5.5) + ADATTA(414, 311, 152, 46, dt.difetti, 9.5, 5.5);
     // privilegi e tratti: solo nomi (testo completo a pagina 4)
     {
       // elenco abilità: nome + breve descrizione, ridotto se non entra nel riquadro
@@ -141,21 +186,15 @@
       h += '<div class="uf-b" style="left:408pt;top:384.8pt;width:160pt;height:' + (LH * RIGHE_MAX) + 'pt;font-size:' + scelta[1] + 'pt;line-height:' + LH + 'pt">' + corpo + (voci.length && !scelta[0] ? '<div style="font-size:6pt">(Descrizioni complete a pagina 4)</div>' : '') + '</div>';
     }
 
-    // modello "bimbi": stessa scheda ufficiale, con le sezioni evidenziate a colori (sotto il testo, sopra lo sfondo)
+    // modello "bimbi": stessa scheda ufficiale, ma con lo sfondo già colorato (uff_1_bimbi.jpg: le sezioni sono riempite, non coperte) + legenda
+    const bimbi = ch.modelloScheda === 'bimbi';
     let colori = '';
-    if (ch.modelloScheda === 'bimbi') {
-      const P = 594 / 1238; // pixel dell'immagine -> pt
-      const R = (c, x1, y1, x2, y2, r) => '<i class="uf-col" style="left:' + (x1 * P) + 'pt;top:' + (y1 * P) + 'pt;width:' + ((x2 - x1) * P) + 'pt;height:' + ((y2 - y1) * P) + 'pt;background:' + c + ';border-radius:' + (r || 5) + 'pt"></i>';
+    if (bimbi) {
       const K = X.COLORI_BIMBI;
-      colori = R(K.caratt[0], 42, 250, 170, 1182, 7) + R(K.caratt[0], 184, 404, 413, 612, 6)
-        + R(K.ca[0], 460, 274, 546, 358, 16) + R(K.iniziativa[0], 566, 270, 672, 372, 6)
-        + R(K.pf[0], 452, 389, 795, 518, 6) + R(K.pf[0], 452, 524, 795, 626, 6)
-        + R(K.armi[0], 440, 784, 808, 1192, 6)
-        + R(K.abilita[0], 184, 636, 413, 1192, 6);
-      colori += '<div class="uf-leg">' + [['iniziativa', 'INIZIATIVA'], ['ca', 'CLASSE ARMATURA'], ['pf', 'PUNTI FERITA'], ['armi', 'ARMI'], ['abilita', 'ABILITÀ'], ['caratt', 'CARATTERISTICHE e TIRI SALVEZZA']]
+      colori = '<div class="uf-leg">' + [['iniziativa', 'INIZIATIVA'], ['ca', 'CLASSE ARMATURA'], ['pf', 'PUNTI FERITA'], ['armi', 'ARMI'], ['abilita', 'ABILITÀ'], ['caratt', 'CARATTERISTICHE e TIRI SALVEZZA']]
         .map(([k, n]) => '<span><i style="background:' + K[k][0] + '"></i>' + n + '</span>').join('') + '</div>';
     }
-    const p1 = '<section class="uffpag"><img class="uf-bg" src="uff_1.jpg" alt="">' + colori + h + LOGO + '</section>';
+    const p1 = '<section class="uffpag' + (bimbi ? ' bimbi' : '') + '"><img class="uf-bg" src="' + (bimbi ? 'uff_1_bimbi.jpg' : 'uff_1.jpg') + '" alt="">' + colori + h + LOGO + '</section>';
 
     /* ---------- PAGINA 2 ---------- */
     h = C(143, 64, ch.nome || '', (ch.nome || '').length > 18 ? 11.5 : 15, 185);

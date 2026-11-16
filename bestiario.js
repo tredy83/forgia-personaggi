@@ -163,9 +163,16 @@
     return { f, c, sz };
   }
   function adattaNome(c, f) { const n = c.querySelector('.mc-nome'); let z = { S: 11, M: 14, L: 17, XL: 20 }[f.k]; n.style.fontSize = z + 'pt'; while (z > 6 && n.scrollWidth > n.clientWidth + 0.5) { z -= 0.4; n.style.fontSize = z + 'pt'; } }
-  function creaRetro(m, f, img, dorso) {
+  // dimensioni naturali dell'immagine (serve per non deformarla: html2canvas e alcune stampanti ignorano object-fit)
+  const dimImg = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok({ w: i.naturalWidth || i.width, h: i.naturalHeight || i.height }); i.onerror = () => ok(null); i.src = src; });
+  function creaRetro(m, f, img, dorso, dim) {
     const el = document.createElement('div'); el.className = 'mcard dorso f-' + f.k; el.style.width = f.w + 'mm'; el.style.height = f.h + 'mm';
-    if (dorso === 'immagine' && img) el.innerHTML = '<div class="mc-in mc-img"><img src="' + img + '" alt=""><div class="mc-cap">' + esc(m.n) + '</div></div>';
+    if (dorso === 'immagine' && img) {
+      // area interna = carta - margini (1,3 mm per lato) - bordo (0,8 mm per lato); l'immagine si adatta senza mai cambiare le proporzioni
+      const iw = f.w - 2.6 - 1.6, ih = f.h - 2.6 - 1.6; let st = '';
+      if (dim && dim.w > 0 && dim.h > 0) { const k = Math.min(iw / dim.w, ih / dim.h); const w = dim.w * k, h = dim.h * k; st = ' style="position:absolute;left:' + ((iw - w) / 2).toFixed(2) + 'mm;top:' + ((ih - h) / 2).toFixed(2) + 'mm;width:' + w.toFixed(2) + 'mm;height:' + h.toFixed(2) + 'mm"'; }
+      el.innerHTML = '<div class="mc-in mc-img"><img src="' + img + '" alt=""' + st + '><div class="mc-cap">' + esc(m.n) + '</div></div>';
+    }
     else if (dorso === 'bianco') el.innerHTML = '<div class="mc-in mc-vuoto"><div class="mc-cap2">' + esc(m.n) + '</div></div>';
     else el.innerHTML = '<div class="mc-in mc-logo"><img src="' + LOGO + '" alt=""><div class="mc-cap2">' + esc(m.n) + '</div></div>';
     return el;
@@ -177,8 +184,8 @@
       await Promise.allSettled(['13pt Ringbearer', '9pt MPlantin', 'bold 9pt MPlantin', 'italic 9pt MPlantin'].map((f) => document.fonts.load(f)));
       const carte = [];
       for (const v of voci) {
-        const r = await scegliFormato(v.m, stage, opz.leggi === 'grande'); const img = opz.dorso === 'immagine' ? await leggiImg(v.m.id) : null;
-        for (let i = 0; i < v.n; i++) { const c = i ? r.c.cloneNode(true) : r.c; carte.push({ f: r.f, c, m: v.m, img, sz: r.sz }); }
+        const r = await scegliFormato(v.m, stage, opz.leggi === 'grande'); const img = opz.dorso === 'immagine' ? await leggiImg(v.m.id) : null; const dim = img ? await dimImg(img) : null;
+        for (let i = 0; i < v.n; i++) { const c = i ? r.c.cloneNode(true) : r.c; carte.push({ f: r.f, c, m: v.m, img, dim, sz: r.sz }); }
       }
       if (opz.ordine === 'formato') carte.sort((a, b) => FORMATI.indexOf(a.f) - FORMATI.indexOf(b.f));
       const doc = document.createElement('div'); doc.className = 'carte-doc';
@@ -189,7 +196,7 @@
           const pg = gr.slice(i, i + f.per); const fr = document.createElement('section'); fr.className = 'cartapag mpag'; const rt = document.createElement('section'); rt.className = 'cartapag mpag';
           pg.forEach((x, j) => {
             const col = j % f.nc, riga = Math.floor(j / f.nc); x.c.style.left = f.ox + col * f.w + 'mm'; x.c.style.top = f.oy + riga * f.h + 'mm'; fr.appendChild(x.c);
-            const d = creaRetro(x.m, f, x.img, opz.dorso); const cc = f.spec ? f.nc - 1 - col : col; d.style.left = f.ox + cc * f.w + (window.FORGIA_X.dorsoOff ? window.FORGIA_X.dorsoOff().x : 0) + 'mm'; d.style.top = f.oy + riga * f.h + (window.FORGIA_X.dorsoOff ? window.FORGIA_X.dorsoOff().y : 0) + 'mm'; rt.appendChild(d);
+            const d = creaRetro(x.m, f, x.img, opz.dorso, x.dim); const cc = f.spec ? f.nc - 1 - col : col; d.style.left = f.ox + cc * f.w + (window.FORGIA_X.dorsoOff ? window.FORGIA_X.dorsoOff().x : 0) + 'mm'; d.style.top = f.oy + riga * f.h + (window.FORGIA_X.dorsoOff ? window.FORGIA_X.dorsoOff().y : 0) + 'mm'; rt.appendChild(d);
           });
           doc.appendChild(fr); if (opz.dorso !== 'nessuno') doc.appendChild(rt);
         }

@@ -120,6 +120,19 @@ Un personaggio con elementi di un manuale già scelti li mantiene anche se si sp
 4. Gli incantesimi del manuale vanno nell'elenco incantesimi con `man: 'id'`. La casella compare da sola.
 
 
-## Scheda per bambini (v1.16)
-In **Scheda → Opzioni di stampa → Modello di scheda** puoi scegliere tra «Ufficiale D&D» (normale) e «Ufficiale D&D per bambini». La versione bambini è **identica alla scheda WotC**, ma con le sezioni della prima pagina colorate: Iniziativa = giallo, Classe Armatura = blu, Punti Ferita = rosso, Armi = verde, Abilità = azzurro, Caratteristiche (e Tiri Salvezza) = viola. Una striscia con la legenda dei colori è stampata sotto l'intestazione. Per vedere i colori, nel dialogo di stampa attiva «Grafica di sfondo».
+## Carte incantesimo per bambini (v1.18)
+Nella sezione **Carte incantesimo** c'è la nuova scelta **«Testo delle carte»**: «Completo» (come prima) oppure «Per bambini (solo cosa succede in combattimento)». Con la versione bambini la carta riporta, in carattere più grande e con le etichette in grassetto, solo l'essenziale: **Colpire** (tiro per colpire), **Salvezza** (quale tiro e quanti danni), **Danni**, **Cura**, **Area**, **Effetto** e **Slot alto** / **Cresce** (cosa cambia salendo di livello). I testi sono scritti a mano per tutti gli incantesimi dei livelli 0–9; per eventuali incantesimi aggiunti in futuro viene ricavato un riassunto automatico. Nuovi file: `carte_bimbi.js` e `carte_bimbi_testi.js`.
+
+## Novità della v1.18
+- **Carte incantesimo per bambini** con testi essenziali (vedi sopra), stampabili dalla stessa sezione delle carte normali.
+
+## Scheda per bambini (v1.17)
+In **Scheda → Opzioni di stampa → Modello di scheda** puoi scegliere tra «Ufficiale D&D» (normale) e «Ufficiale D&D per bambini». La versione bambini è **identica alla scheda WotC**, ma con le sezioni della prima pagina colorate: Iniziativa = giallo, Classe Armatura = blu, Punti Ferita = rosso, Armi = verde, Abilità = azzurro, Caratteristiche (e Tiri Salvezza) = viola. Una striscia con la legenda dei colori è stampata sotto l'intestazione. I colori sono nell'immagine della scheda, quindi escono in stampa; se la legenda in alto non appare colorata, attiva «Grafica di sfondo» nel dialogo di stampa.
 Scegliendo il modello bambini compare in automatico il flag **«Stampa legenda scheda per DM»**: se attivo, in fondo alla stampa si aggiunge una pagina con la legenda dei colori per il master (cosa dire al tavolo e cosa fa il giocatore). Il pulsante **«Stampa solo la legenda per il DM»** stampa soltanto quella pagina.
+
+## Novità della v1.17
+- **Scheda per bambini**: scheda ufficiale WotC con le sezioni riempite a colori (Iniziativa, CA, Punti Ferita, Armi, Abilità, Caratteristiche), legenda in alto e pagina «Legenda colori per il DM» opzionale.
+- **Testi più leggibili** (scheda ufficiale e bambini): intestazione su due righe quando il testo è lungo; armi con bonus e dadi dei danni in evidenza; Tratti, Ideali, Legami e Difetti con carattere che si adatta alla casella.
+- **Party Tracker**: la classe non riporta più il livello, numero del livello e della CA centrati, razza e altri campi su due righe quando troppo lunghi.
+- **Carte dei mostri**: l'immagine sul retro non viene più deformata, mantiene sempre le proporzioni.
+- **Guida Omnicomprensiva di Xanathar** come manuale opzionale (v1.15) e rimozione degli incrementi personalizzati di Tasha.

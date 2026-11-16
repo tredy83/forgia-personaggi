@@ -45,3 +45,7 @@
 .carta.bn .c-cls div.on{color:#000}
 .carta.bn .c-cls div.on::after{background:#000}
 .carta.bn{border-color:#999}
+/* carte per bambini: testo essenziale, più grande, etichette in grassetto */
+.carta.bimbi .c-txt{line-height:1.2}
+.carta.bimbi .c-txt p{margin:0 0 1.3mm}
+.carta.bimbi .c-txt b{font-weight:700;color:var(--cd,#222)}
