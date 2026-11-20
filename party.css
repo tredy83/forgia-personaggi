@@ -32,3 +32,18 @@
  .pt-print .pt-pag{--u:.34314mm;border:0;margin-left:12.6mm;top:-2mm;height:209.2mm;overflow:hidden;width:271.8mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 .pf b,.camp b{flex:none}
+
+/* foglio "Incantesimi del gruppo" */
+.pt-inc{padding:calc(var(--u)*14) calc(var(--u)*18);display:flex;flex-direction:column;gap:calc(var(--u)*8)}
+.ic-t{font:700 calc(var(--u)*20) Georgia,'Times New Roman',serif;border-bottom:calc(var(--u)*1.2) solid #000;padding-bottom:calc(var(--u)*3)}
+.ic-g{flex:1;min-height:0;display:grid;gap:calc(var(--u)*8);grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.ic-g.n1,.ic-g.n2{grid-template-rows:1fr}.ic-g.n1{grid-template-columns:1fr}
+.ic-b{border:calc(var(--u)*1.1) solid #000;border-radius:calc(var(--u)*3);display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.ic-h{background:#e4e4e4;padding:calc(var(--u)*2) calc(var(--u)*4);font-size:calc(var(--u)*9)}.ic-h span{font-size:calc(var(--u)*7);color:#333}
+.ic-s{font-size:calc(var(--u)*6.4);color:#222}
+.ic-l{flex:1;min-height:0;overflow:hidden;padding:calc(var(--u)*2) calc(var(--u)*4);line-height:1.15;font-size:calc(var(--u)*6.4)}
+.ic-l h5{margin:calc(var(--u)*2) 0 calc(var(--u)*.6);font-size:1.05em;text-transform:uppercase;letter-spacing:.06em;color:#444;border-bottom:calc(var(--u)*.5) solid #999}
+.ic-l p{margin:0 0 calc(var(--u)*.9)}
+.pt-pag.pt-inc{background:#fff}
+.ic-g.n1 .ic-l{column-count:2;column-gap:calc(var(--u)*10)}
+.ic-l p,.ic-l h5{break-inside:avoid}

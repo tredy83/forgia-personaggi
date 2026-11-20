@@ -120,6 +120,15 @@ Un personaggio con elementi di un manuale già scelti li mantiene anche se si sp
 4. Gli incantesimi del manuale vanno nell'elenco incantesimi con `man: 'id'`. La casella compare da sola.
 
 
+## Novità della v1.20
+- **Party Tracker più essenziale**: nelle note automatiche non compaiono più i tratti e i privilegi "semi-meccanici" che servono ai personaggi ma non al DM (esplorazione, nascondersi, lingue, mestieri, curiosità). Per esempio: Nemico Prescelto, Esploratore Nato, Mimetismo Naturale, Furtività Naturale, Agilità Halfling, Velocità Costante, Affinità con la Pietra, Robustezza Nanica, Parlare con le Piccole Bestie. Restano le meccaniche di gioco (risorse, resistenze, vantaggi ai tiri salvezza, danni extra, CD). Le voci tolte restano sulla scheda del personaggio, e le note si possono sempre modificare a mano.
+
+## Foglio «Incantesimi del gruppo» (v1.19)
+Nel **Party Tracker**, sotto le note del gruppo, c'è la casella **«Aggiungi il foglio Incantesimi del gruppo»**. Se attiva, dopo i fogli del tracker si stampano uno o più fogli A4 orizzontali con, per ogni incantatore selezionato, i suoi trucchetti e gli incantesimi conosciuti/preparati divisi per livello, con CD, bonus di attacco e slot, e per ciascuno una riga essenziale su cosa fa (la stessa sintesi delle carte per bambini). Con pochi incantesimi stanno 4 incantatori per foglio; con liste lunghe il programma ne mette meno per foglio. Il foglio si può stampare anche sul retro del tracker (fronte-retro).
+
+## Novità della v1.19
+- **Party Tracker**: foglio opzionale «Incantesimi del gruppo», promemoria veloce per il DM degli incantesimi scelti dagli incantatori.
+
 ## Carte incantesimo per bambini (v1.18)
 Nella sezione **Carte incantesimo** c'è la nuova scelta **«Testo delle carte»**: «Completo» (come prima) oppure «Per bambini (solo cosa succede in combattimento)». Con la versione bambini la carta riporta, in carattere più grande e con le etichette in grassetto, solo l'essenziale: **Colpire** (tiro per colpire), **Salvezza** (quale tiro e quanti danni), **Danni**, **Cura**, **Area**, **Effetto** e **Slot alto** / **Cresce** (cosa cambia salendo di livello). I testi sono scritti a mano per tutti gli incantesimi dei livelli 0–9; per eventuali incantesimi aggiunti in futuro viene ricavato un riassunto automatico. Nuovi file: `carte_bimbi.js` e `carte_bimbi_testi.js`.
 

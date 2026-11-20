@@ -9,7 +9,7 @@
   const fmt = (n) => (n >= 0 ? '+' : '−') + Math.abs(n);
   const metri = (n) => String(n).replace('.', ',') + ' m';
 
-  const P = { q: '', camp: '', sel: new Set(), per: 6, nota: null, msg: '' };
+  const P = { q: '', camp: '', sel: new Set(), per: 6, nota: null, msg: '', inc: false };
   let ctx = null; let tmr = null;
   const attivi = () => (ctx ? ctx.pgs() : []).filter((p) => !p.cestinato);
   const gio = (p) => ((p.giocatore && p.giocatore.nome) + ' ' + (p.giocatore && p.giocatore.cognome)).trim();
@@ -27,6 +27,41 @@
 
   /* ---------- dati del tracker per un PG ---------- */
   const SIGLE = { for: 'For', des: 'Des', cos: 'Cos', int: 'Int', sag: 'Sag', car: 'Car' };
+  /* Tratti e privilegi "semi-meccanici" (esplorazione, nascondersi, lingue, mestieri, curiosità, studio…) che al DM non servono nel Party Tracker:
+     restano sulla scheda del personaggio ma non compaiono nelle note automatiche. Solo meccaniche di gioco (combattimento, resistenze, risorse, CD). */
+  const NON_PARTY = new Set([
+    // razze
+    'mimetismo naturale', 'furtivita naturale', 'agilita halfling', 'parlare con le piccole bestie', 'velocita costante', 'affinita con la pietra', 'robustezza nanica',
+    'conoscenza dell\'artefice', 'inventore', 'discendenza draconica',
+    // artefice
+    'lo strumento piu adatto', 'invenzione magica', 'adepto degli oggetti magici', 'sapiente degli oggetti magici', 'maestro degli oggetti magici', 'strumenti del mestiere', 'infondere negli oggetti',
+    // barbaro
+    'forza indomita', 'cercatore di spiriti', 'viandante spirituale', 'consultare gli spiriti', 'consapevolezza magica', 'aspetto della bestia',
+    // bardo
+    'tuttofare', 'canto di riposo', 'segreti magici', 'segreti magici aggiuntivi', 'abilita impareggiabile', 'arte oratoria', 'manto di sussurri', 'addestramento in guerra e canto',
+    // chierico
+    'benedizioni della conoscenza', 'visioni del passato', 'benedizione dell\'ingannatore', 'accolito della natura', 'strumento di pace', 'benedizione della forgia', 'occhi della tomba',
+    // druido
+    'corpo senza eta', 'lingua dei boschi', 'andatura sul territorio', 'viandante dei sogni',
+    // guerriero
+    'conoscenze dell\'arciere arcano', 'atleta straordinario', 'studioso di guerra', 'conosci il tuo nemico', 'nato in sella', 'cortigiano elegante', 'grande statura', 'intagliatore di rune',
+    // ladro
+    'maestro infiltrato', 'impostore', 'survivalista', 'furtivita suprema', 'lavoro al secondo piano', 'usare oggetto magico', 'orecchio per l\'inganno', 'occhio per i dettagli', 'occhio di lince',
+    'sussurri dei morti', 'pegni dei defunti', 'audacia del fanfarone', 'manipolatore intuitivo', 'maestro di intrighi', 'gioco di prestigio della mano magica', 'talento affidabile',
+    // mago
+    'abiuratore sapiente', 'ammaliatore sapiente', 'divinatore sapiente', 'evocatore sapiente', 'illusionista sapiente', 'invocatore sapiente', 'negromante sapiente', 'trasmutatore sapiente',
+    'calamo incantato', 'libro degli incantesimi risvegliato', 'scrivano arcano', 'comunione con il testo', 'mente manifesta', 'alchimia minore', 'alterare ricordi', 'evocazione minore',
+    // monaco
+    'lingua del sole e della luna', 'corpo senza tempo', 'corsa su pareti e liquidi', 'caduta lenta', 'cammino del kensei', 'strumenti di misericordia',
+    // paladino
+    'percezione del divino',
+    // ranger
+    'nemici/terreni prescelti', 'nemico prescelto', 'esploratore nato', 'consapevolezza primordiale', 'passo della terra', 'mimetismo', 'svanire', 'individuazione dei portali',
+    // stregone
+    'conversazione telepatica', 'portavoce del vento', 'antenato draconico', 'guida della tempesta',
+    // warlock
+    'mente risvegliata', 'dono del mare', 'incanalare: conoscenze secolari',
+  ]);
   function noteAuto(ch, d) {
     const righe = [];
     const sensi = [];
@@ -38,11 +73,12 @@
     const stile = (d.privilegi || []).find((x) => x.fonte === 'Stile');
     if (stile) righe.push(String(stile.nome).replace(/^Stile di Combattimento:\s*/, '').replace(/^Combattere con /, '') + ': ' + stile.desc);
     const usati = new Set();
-    (d.risorse || []).forEach((r) => { const n = String(r[0]).replace(/^[^–]*–\s*/, ''); usati.add(n.toLowerCase()); righe.push(n + ': ' + r[1]); });
+    (d.risorse || []).forEach((r) => { const n = String(r[0]).replace(/^[^–]*–\s*/, ''); usati.add(n.toLowerCase()); if (!NON_PARTY.has(norm(n).replace(/’/g, "'"))) righe.push(n + ': ' + r[1]); });
     const breve = (x) => x.nome + (x.desc && x.desc.length <= 120 ? ': ' + x.desc : '');
-    const SALTA = /^(stile di combattimento|lancio di incantesimi|magia del patto|maestria|competenz|linguaggi?|lingue)/i;
-    (d.privilegi || []).filter((x) => !x.nascosto && x.fonte !== 'Stile' && !SALTA.test(x.nome) && !usati.has(String(x.nome).toLowerCase())).forEach((x) => righe.push(breve(x)));
-    d.tratti.filter((t) => !t.nascosto && !/scurovisione|trance|linguaggi?|lingue/i.test(t.nome) && !usati.has(String(t.nome).toLowerCase())).forEach((t) => righe.push(breve(t)));
+    const SALTA = /^(stile di combattimento|lancio di incantesimi|magia del patto|maestria|competenz|linguaggi?|lingue|trucchetti? bonus|lista degli incantesimi|incantesimi di giuramento)/i;
+    const inutile = (x) => SALTA.test(x.nome) || NON_PARTY.has(norm(x.nome).replace(/’/g, "'"));
+    (d.privilegi || []).filter((x) => !x.nascosto && x.fonte !== 'Stile' && !inutile(x) && !usati.has(String(x.nome).toLowerCase())).forEach((x) => righe.push(breve(x)));
+    d.tratti.filter((t) => !t.nascosto && !/scurovisione|trance|linguaggi?|lingue/i.test(t.nome) && !inutile(t) && !usati.has(String(t.nome).toLowerCase())).forEach((t) => righe.push(breve(t)));
     return righe.join('\n');
   }
   function dati(ch) {
@@ -94,6 +130,34 @@
         + at(284, 31, 215, 33, 'camp', '<b>' + esc(camp) + '</b>') + at(505, 33, 235, 30, 'pnote', esc(nota).replace(/\n/g, '<br>'))
         + tt.slice(i, i + per).map((t, k) => cardHTML(t, k)).join('') + '</section>');
     }
+    return out.join('') + (P.inc ? incPagineHTML(sel, camp) : '');
+  }
+  /* ---------- foglio "Incantesimi del gruppo": promemoria per il DM degli incantesimi scelti dagli incantatori ---------- */
+  function riepilogoInc(ch) {
+    if (!X.carteElenco) return null;
+    const d = M.derive(ch); const info = d.incantesimi && d.incantesimi.classi || [];
+    const lista = X.carteElenco(Object.assign({}, ch, { carte: { truc: true, prep: true, libro: false } }));
+    if (!lista.length) return null;
+    const brev = (sp) => { const r = (X.riassuntoBimbi ? X.riassuntoBimbi(sp) : []).filter((x) => !/^(Slot alto|Cresce)$/.test(x.e)); return r.map((x) => (x.e === 'Effetto' ? '' : x.e + ': ') + x.t).join(' ') || ''; };
+    const slot = (d.incantesimi && d.incantesimi.slot || []).map((n, i) => n ? (i + 1) + '°×' + n : '').filter(Boolean).join('  ');
+    return { nome: ch.nome || 'Senza nome', gio: gio(ch), classe: d.classi.map((c) => c.def.nome + ' ' + c.livello).join(' / '), cd: info.map((x) => x.cd), att: info.map((x) => x.att), slot,
+      sp: lista.map((sp) => ({ liv: sp.liv, nome: sp.nome.replace(/\s*\(.*\)\s*$/, ''), conc: sp.conc, rit: sp.rituale, t: brev(sp) })) };
+  }
+  function incPagineHTML(sel, camp) {
+    const R = sel.map(riepilogoInc).filter(Boolean); if (!R.length) return '';
+    const blocco = (r) => {
+      const gr = {}; r.sp.forEach((x) => { (gr[x.liv] = gr[x.liv] || []).push(x); });
+      const liv = Object.keys(gr).map(Number).sort((a, b) => a - b);
+      return '<div class="ic-b"><div class="ic-h"><b>' + esc(r.nome) + '</b> <span>' + esc(r.classe) + '</span><div class="ic-s">CD ' + esc(r.cd.join('/')) + ' · Att. ' + esc(r.att.map(fmt).join('/')) + (r.slot ? ' · Slot ' + esc(r.slot) : '') + '</div></div><div class="ic-l">'
+        + liv.map((l) => '<h5>' + (l ? l + '° livello' : 'Trucchetti') + '</h5>' + gr[l].map((x) => '<p><b>' + esc(x.nome) + '</b>' + (x.conc ? ' <i>(conc.)</i>' : '') + (x.t ? ' ' + esc(x.t) : '') + '</p>').join('')).join('') + '</div></div>';
+    };
+    const out = []; const pesoMax = (g) => Math.max(...g.map((r) => r.sp.length + 2 * new Set(r.sp.map((x) => x.liv)).size));
+    const gruppi = []; let cur = [];   // quanti incantatori per foglio: dipende da quanti incantesimi hanno
+    R.forEach((r) => { const prova = cur.concat([r]); const cap = pesoMax(prova) <= 22 ? 4 : pesoMax(prova) <= 40 ? 2 : 1; if (prova.length > cap) { gruppi.push(cur); cur = [r]; } else cur = prova; });
+    if (cur.length) gruppi.push(cur);
+    for (const g of gruppi) {
+      out.push('<section class="pt-pag pt-inc"><div class="ic-t">Incantesimi del gruppo' + (camp ? ' · ' + esc(camp) : '') + '</div><div class="ic-g n' + g.length + '">' + g.map(blocco).join('') + '</div></section>');
+    }
     return out.join('');
   }
   const U6 = 'calc(var(--u)*6.4)', H6 = 'calc(var(--u)*12.8)';
@@ -111,6 +175,7 @@
       let z = 6; el.style.fontSize = 'calc(var(--u)*6)';
       while (z > 3.6 && (el.firstChild.offsetWidth > el.clientWidth || el.firstChild.offsetHeight > el.clientHeight + 1)) { z -= 0.2; el.style.fontSize = 'calc(var(--u)*' + z.toFixed(1) + ')'; }
     });
+    root.querySelectorAll('.ic-l').forEach((el) => { let z = 9.5; el.style.fontSize = 'calc(var(--u)*' + z + ')'; while (z > 3.6 && el.scrollHeight > el.clientHeight + 1) { z -= 0.2; el.style.fontSize = 'calc(var(--u)*' + z.toFixed(1) + ')'; } });
     root.querySelectorAll('.camp').forEach((el) => rid(el, 21, 8, true));
     root.querySelectorAll('.pnote').forEach((el) => rid(el, 7.5, 4.5, false));
   }
@@ -144,6 +209,7 @@
       + '<div class="pt-griglia"><div class="card"><div id="pt-lista">' + righe() + '</div></div>'
       + '<div class="card"><h3>Foglio del Party Tracker</h3><p class="mute">Si compila da solo con i dati dei personaggi (livello, CA, PF, percezione passiva, attacchi) e un unico riquadro <b>Note</b> con quello che serve al DM.</p>'
       + '<label>Note del gruppo' + (camp ? ' · ' + esc(camp) : '') + ' <span class="mute">(stampate nel riquadro in alto; si ricordano su questo dispositivo)</span></label><textarea id="pt-pn" data-az="ptPN" rows="2" placeholder="Es. luogo, data della sessione, obiettivo del gruppo…">' + esc(leggiNota(camp)) + '</textarea>'
+      + '<p><label><input type="checkbox" data-az="ptInc"' + (P.inc ? ' checked' : '') + '> Aggiungi il foglio <b>«Incantesimi del gruppo»</b> (promemoria per il DM: cosa fanno gli incantesimi scelti dagli incantatori; va stampato dopo il tracker, anche sul retro)</label></p>'
       + '<p><button class="oro" data-az="ptStampa">🖨 Stampa / salva PDF</button> <span class="mute">Nel dialogo di stampa scegli <b>A4</b>, <b>orizzontale</b>, margini <b>nessuno</b>, scala 100% e attiva «Grafica di sfondo».</span></p>'
       + '<div id="pt-prev"></div></div></div>';
   };
@@ -165,6 +231,7 @@
       ptNotaApri(el) { P.nota = P.nota === el.dataset.id ? null : el.dataset.id; const r = $('#pt-lista'); if (r) r.innerHTML = righe(); },
       ptNota(el) { const p = ch(el.dataset.id); if (!p) return; p.noteDM = el.value; clearTimeout(tmr); tmr = setTimeout(() => { salva(p); disegnaAnteprima(); }, 350); },
       ptNotaRip(el) { const p = ch(el.dataset.id); if (!p) return; delete p.noteDM; salva(p); const r = $('#pt-lista'); if (r) r.innerHTML = righe(); disegnaAnteprima(); },
+      ptInc(el) { P.inc = el.checked; disegnaAnteprima(); },
       ptPN(el) { const camp = bannerTesto(selezionati()); try { localStorage.setItem(chiaveNota(camp), el.value); } catch (e) { /* ignora */ } clearTimeout(tmr); tmr = setTimeout(disegnaAnteprima, 350); },
       ptStampa() {
         const sel = selezionati(); if (!sel.length) { alert('Seleziona almeno un personaggio.'); return; }
