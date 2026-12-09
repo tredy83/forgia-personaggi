@@ -1,0 +1,5 @@
+Aggiornamento v1.21 - La Forgia con lo stile del nuovo sito Argini Ludici
+Carica questi 4 file nella cartella del sito (sovrascrivi index.html e versione.js):
+  index.html, versione.js, tema-argini2.css (nuovo), LEGGI-PRIMA.txt (non serve caricarlo)
+Cambia solo l'aspetto a schermo. Schede, carte, party tracker e PDF restano identici.
+Per tornare indietro: togli la riga <link ... tema-argini2.css> da index.html.

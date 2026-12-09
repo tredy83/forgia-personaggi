@@ -1,0 +1,66 @@
+/* La Forgia degli Eroi - tema "sito Argini Ludici" (v1.21)
+   Solo interfaccia a schermo: non tocca schede, carte, party tracker stampati né l'esportazione PDF.
+   Caricato DOPO tema-argini.css: per tornare al look precedente basta togliere il <link> in index.html. */
+@media screen{
+:root{
+  --paper:#f6eed9;--paper2:#efe3c4;--ink:#1d2a2e;--ink2:#46595f;--teal:#1b6665;--teal-d:#123f3f;
+  --ochre:#e3a22f;--ochre-l:#f4d27e;--terra:#c8553a;--river-l:#b4e1da;
+  --grain:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .32 0 0 0 0 .18 0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --disp:'Fraunces',Georgia,serif;--hand:'Caveat','Comic Sans MS',cursive;
+}
+body{font-family:'Figtree',system-ui,sans-serif;color:var(--ink);background:var(--grain),var(--paper)}
+main#app h1,main#app h2,main#app h3,.testata .logo{font-family:var(--disp);font-weight:800;letter-spacing:-.01em;line-height:1.1}
+:focus-visible{outline:3px solid var(--terra);outline-offset:2px;border-radius:6px}
+
+/* testata */
+.testata{background:rgba(246,238,217,.95);color:var(--ink);backdrop-filter:blur(8px);border-bottom:3px solid var(--ink);box-shadow:none}
+.testata .logo{display:flex;align-items:center;gap:10px;font-size:1.25rem;cursor:pointer}
+.testata .logo img{width:44px;height:44px;border-radius:50%;border:2.5px solid var(--ink);background:#fff;object-fit:cover}
+.testata .logo span{color:var(--teal)}
+.testata .logo small{font:700 1.15rem var(--hand);color:var(--terra);opacity:1;margin-left:.2rem}
+.testata .info-salvataggio{color:var(--ink2);opacity:1}
+.testata .info-salvataggio .sec,.testata button.sec{color:var(--ink);border-color:var(--ink)}
+.barra-nav{display:flex;gap:4px;flex-wrap:wrap}
+.barra-nav button.nav-v{background:transparent;color:var(--ink);border:0;border-radius:10px;padding:8px 12px;font-weight:700;font-size:.95rem;box-shadow:none}
+.barra-nav button.nav-v:hover{background:var(--ochre-l);filter:none}
+.barra-nav button.nav-v.on{background:var(--ochre);box-shadow:2px 2px 0 var(--ink);border:2px solid var(--ink)}
+
+/* bottoni: stile "adesivo" con ombra rigida */
+main#app button,main#app .btn,.testata button:not(.nav-v){font-family:'Figtree',sans-serif;font-weight:700;color:#fff;background:var(--teal);border:2.5px solid var(--ink);border-radius:12px;box-shadow:3px 3px 0 var(--ink);transition:transform .15s,box-shadow .15s}
+main#app button:hover,main#app .btn:hover{filter:none;transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+main#app button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+main#app button.sec,.testata button.sec{background:var(--paper);color:var(--ink)}
+main#app button.oro{background:var(--ochre);color:var(--ink);border-color:var(--ink)}
+main#app button.pericolo{background:var(--terra);border-color:var(--ink)}
+main#app button.pic{box-shadow:2px 2px 0 var(--ink);border-width:2px}
+main#app button:disabled{box-shadow:none;transform:none}
+
+/* schede/riquadri */
+main#app .card{background:#fdf6e3;border:3px solid var(--ink);border-radius:18px;box-shadow:5px 5px 0 var(--ink)}
+main#app .chip,main#app .chip-check{background:var(--river-l);border:2px solid var(--ink);font-weight:700}
+main#app .chip.ok{background:#cfe0ad}main#app .chip.ko{background:#f1c2b4}main#app .chip.fonte{background:var(--ochre-l)}
+main#app input,main#app select,main#app textarea{border:2.5px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink)}
+main#app input:focus,main#app select:focus,main#app textarea:focus{outline:3px solid var(--ochre);outline-offset:1px}
+main#app label{color:var(--ink2);font-weight:600}
+main#app .mute{color:var(--ink2)}
+main#app .avviso{background:var(--ochre-l);border:2.5px solid var(--ink);border-radius:12px}
+main#app .consiglio,main#app .scelta-info{background:var(--ochre-l);border-left:5px solid var(--terra);border-radius:8px}
+main#app .bg-descr,main#app .stat div,main#app .p-box{background:var(--paper2);border:2px solid var(--ink);border-radius:12px}
+main#app th{color:var(--ink2)}
+main#app th,main#app td{border-bottom:1.5px solid rgba(29,42,46,.25)}
+main#app .tabs button{background:var(--paper);color:var(--ink);text-transform:none;letter-spacing:0;font-size:.95rem}
+main#app .tabs button.attiva{background:var(--ochre);color:var(--ink);transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+main#app .slot-btn{border-color:var(--ink);box-shadow:none}
+main#app .slot-btn.usato{background:var(--terra)}
+main#app .inc-desc summary{color:var(--teal);font-weight:700}
+
+/* accesso: tavolo del master */
+main#app .login{max-width:440px;margin:56px auto;text-align:center;padding:32px 30px;transform:rotate(-.6deg);border-radius:22px;box-shadow:8px 8px 0 var(--ink)}
+main#app .login .logo-login{width:96px;height:96px;border-radius:50%;border:4px solid var(--ink);box-shadow:4px 4px 0 var(--ink);margin:0 auto 10px;object-fit:cover;background:#fff}
+main#app .login h2{font-size:2.1rem;color:var(--teal)}
+main#app .login label{text-align:left;margin-top:10px}
+main#app .login input{width:100%}
+main#app .login .mute:first-of-type{font:700 1.3rem var(--hand);color:var(--terra)}
+@media(max-width:700px){.testata{flex-wrap:wrap}.testata .logo small{display:none}main#app .login{margin:24px auto;padding:24px 18px}}
+}
+@media screen and (prefers-reduced-motion:reduce){main#app button{transition:none}}
