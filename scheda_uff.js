@@ -4,11 +4,13 @@
   const D = G.DND, M = D.M;
   const X = (G.FORGIA_X = G.FORGIA_X || {});
   // ritratti disponibili: razza-classe-genere (file in ritratti/). Si aggiungono qui nuove combinazioni.
-  const RITRATTI = new Set(['umano', 'elfo', 'nano']);
+  const RITRATTI = { umano: 'umano', elfo: 'elfo', nano: 'nano', gnomo: 'gnomo', halfling: 'halfling', mezzuomo: 'halfling' };
+  const chiaveRazza = (r) => { r = String(r || ''); if (RITRATTI[r]) return RITRATTI[r]; const k = Object.keys(RITRATTI).find((x) => r.startsWith(x)); return k ? RITRATTI[k] : ''; };
   X.ritratto = (ch) => {
     const g = ch.genere === 'F' ? 'femmina' : 'maschio';
-    const f = ch.razza + '-' + (ch.livelli && ch.livelli[0]) + '-' + g;
-    return RITRATTI.has(ch.razza) && ch.livelli && ch.livelli[0] && !(X.ritrattiMancanti || []).includes(f) ? 'ritratti/' + f + '.webp' : '';
+    const rz = chiaveRazza(ch.razza);
+    const f = rz + '-' + (ch.livelli && ch.livelli[0]) + '-' + g;
+    return rz && ch.livelli && ch.livelli[0] && !(X.ritrattiMancanti || []).includes(f) ? 'ritratti/' + f + '.webp' : '';
   };
   X.ritrattiMancanti = [];
   const ESC = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
