@@ -13,6 +13,8 @@
 
   const email = (u) => { u = String(u || '').trim(); return u.includes('@') ? u.toLowerCase() : u.toLowerCase().replace(/\s+/g, '') + '@' + DOMINIO; };
   const usernameDa = (em) => (em || '').endsWith('@' + DOMINIO) ? em.slice(0, -(DOMINIO.length + 1)) : em;
+  /* ruoli: gestore · collaboratore (i vecchi "genitore" valgono come collaboratore) · ospite (solo salvataggio locale) */
+  const ruoloDa = (r) => (r === 'gestore' ? 'gestore' : r === 'ospite' ? 'ospite' : 'collaboratore');
   const errore = (e) => {
     const c = (e && e.code) || '';
     if (/invalid-credential|wrong-password|user-not-found|invalid-email|invalid-login/.test(c)) return 'Username o password non corretti.';
@@ -27,15 +29,24 @@
   C.errore = errore;
 
   /* ---- stato di accesso ---- */
-  let cbStato = () => {};
+  let cbStato = () => {}; let annullaProfilo = null;
   C.alCambioStato = (f) => { cbStato = f; };
   auth.onAuthStateChanged(async (u) => {
-    if (!u) { C.utente = null; cbStato(null, ''); return; }
+    if (!u) { if (annullaProfilo) { annullaProfilo(); annullaProfilo = null; } C.utente = null; cbStato(null, ''); return; }
     try {
       const d = await db.collection('utenti').doc(u.uid).get();
       const p = d.exists ? d.data() : null;
       if (!p || p.attivo !== true) { await auth.signOut(); C.utente = null; cbStato(null, 'Questo account non è abilitato. Rivolgiti a un gestore.'); return; }
-      C.utente = { uid: u.uid, username: usernameDa(u.email), email: u.email, nome: p.nome || usernameDa(u.email), ruolo: p.ruolo === 'gestore' ? 'gestore' : 'genitore' };
+      C.utente = { uid: u.uid, username: usernameDa(u.email), email: u.email, nome: p.nome || usernameDa(u.email), ruolo: ruoloDa(p.ruolo) };
+      /* se un gestore disattiva o elimina l'accesso mentre la persona è già dentro, esce subito; se cambia il ruolo, la pagina si riaggiorna */
+      if (annullaProfilo) annullaProfilo();
+      let primo = true;
+      annullaProfilo = db.collection('utenti').doc(u.uid).onSnapshot((s) => {
+        const q = s.exists ? s.data() : null;
+        if (!q || q.attivo !== true) { auth.signOut().catch(() => {}); return; }
+        if (primo) { primo = false; return; }
+        if (ruoloDa(q.ruolo) !== C.utente.ruolo) { G.location.reload(); }
+      }, () => {});
       cbStato(C.utente, '');
     } catch (e) { await auth.signOut().catch(() => {}); C.utente = null; cbStato(null, errore(e)); }
   });
@@ -47,7 +58,7 @@
 
   C.sottoscrivi = (cb) => {
     if (annulla) annulla();
-    const u = C.utente; if (!u) return;
+    const u = C.utente; if (!u || u.ruolo === 'ospite') return; // l'ospite lavora solo in locale
     const col = db.collection('personaggi');
     const q = u.ruolo === 'gestore' ? col : col.where('owner', '==', u.uid);
     annulla = q.onSnapshot((snap) => {
@@ -71,8 +82,8 @@
       prom.then(() => { ultimoErrore = ''; }, (e) => { ultimoErrore = errore(e); }).then(() => { inVolo--; if (C.alSync) C.alSync(); });
     });
   };
-  C.salva = (p) => { coda.set(p.id, { id: p.id, p: JSON.parse(JSON.stringify(p)) }); clearTimeout(timer); timer = setTimeout(scrivi, 1200); if (C.alSync) C.alSync(); };
-  C.elimina = (id) => { coda.set(id, { id, elimina: true }); clearTimeout(timer); timer = setTimeout(scrivi, 300); if (C.alSync) C.alSync(); };
+  C.salva = (p) => { if (C.utente && C.utente.ruolo === 'ospite') return; coda.set(p.id, { id: p.id, p: JSON.parse(JSON.stringify(p)) }); clearTimeout(timer); timer = setTimeout(scrivi, 1200); if (C.alSync) C.alSync(); };
+  C.elimina = (id) => { if (C.utente && C.utente.ruolo === 'ospite') return; coda.set(id, { id, elimina: true }); clearTimeout(timer); timer = setTimeout(scrivi, 300); if (C.alSync) C.alSync(); };
   C.svuotaCoda = () => new Promise((ok) => { if (timer) { clearTimeout(timer); scrivi(); } const t = setInterval(() => { if (!inVolo && !coda.size) { clearInterval(t); ok(); } }, 150); setTimeout(() => { clearInterval(t); ok(); }, 8000); });
 
   C.esci = async () => { await C.svuotaCoda(); if (annulla) { annulla(); annulla = null; } if (annullaUt) { annullaUt(); annullaUt = null; } await auth.signOut(); };
@@ -90,7 +101,7 @@
       try { sec = fb.app('secondaria'); } catch (e) { sec = fb.initializeApp(cfg, 'secondaria'); }
       const cred = await sec.auth().createUserWithEmailAndPassword(em, password);
       const uid = cred.user.uid; await sec.auth().signOut();
-      await db.collection('utenti').doc(uid).set({ username: usernameDa(em), nome: nome || usernameDa(em), ruolo: ruolo === 'gestore' ? 'gestore' : 'genitore', attivo: true, creato: new Date().toISOString(), creatoDa: C.utente.uid });
+      await db.collection('utenti').doc(uid).set({ username: usernameDa(em), nome: nome || usernameDa(em), ruolo: ruoloDa(ruolo), attivo: true, creato: new Date().toISOString(), creatoDa: C.utente.uid });
       return uid;
     } catch (e) { throw new Error(errore(e)); }
   };

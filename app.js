@@ -14,14 +14,21 @@
 
   /* ---------- archivio (localStorage + eventuale sincronizzazione online) ---------- */
   const C = window.FORGIA_CLOUD || { attivo: false, utente: null };
-  let KEYATT = KEY;
+  /* ruoli: gestore (tutto) · collaboratore (solo i propri personaggi, online) · ospite (salva tutto solo su questo dispositivo) */
+  const ruoloDi = () => (C.utente ? C.utente.ruolo : '');
+  const isGestore = () => !C.attivo || ruoloDi() === 'gestore';
+  const isOspite = () => C.attivo && ruoloDi() === 'ospite';
+  const puoTavolo = () => isGestore() || isOspite(); // Party Tracker ed Eco del Drago (dati locali)
+  const RUOLI = { gestore: 'Gestore', collaboratore: 'Collaboratore', ospite: 'Ospite' };
+  const ruoloNome = (r) => RUOLI[r] || 'Collaboratore';
+  let KEYATT = KEY; let ospiteAtt = false; // ospiteAtt: la copia locale dell'ospite è l'unica che esiste, non va mai cancellata all'uscita
   const leggi = (k) => { try { const d = JSON.parse(localStorage.getItem(k) || '{"personaggi":[]}'); if (!d.personaggi) d.personaggi = []; return d; } catch (e) { return { personaggi: [] }; } };
   let DB = C.attivo ? { personaggi: [] } : leggi(KEY); let erroreSalvataggio = '';
   const scriviLocale = () => { try { localStorage.setItem(KEYATT, JSON.stringify({ ...DB, personaggi: DB.personaggi.filter((p) => !p.bozza) })); erroreSalvataggio = ''; } catch (e) { erroreSalvataggio = 'Impossibile salvare su questo browser!'; } };
   const inviati = new Map(); // id -> firma dell'ultima versione inviata online
   const firma = (p) => (p.aggiornato || '') + '|' + (p.cestinato ? 1 : 0);
   function sincronizza() {
-    if (!C.attivo || !C.utente) return;
+    if (!C.attivo || !C.utente || isOspite()) return; // l'ospite non invia nulla online
     DB.personaggi.forEach((p) => {
       if (p.bozza) return;
       if (!p.owner) { p.owner = C.utente.uid; p.ownerNome = C.utente.nome; }
@@ -42,8 +49,8 @@
   const navBarra = () => {
     const nav = $('#barra-nav'); if (!nav) return;
     if (C.attivo && !C.utente) { nav.innerHTML = ''; return; }
-    const g = !C.attivo || C.utente.ruolo === 'gestore'; const cur = sezione();
-    const v = [['elenco', 'vaiElenco', 'Personaggi']].concat(g ? [['party', 'vaiParty', 'Party Tracker'], ['bestiario', 'vaiBestiario', 'Bestiario'], ['avventure', 'vaiAvventure', 'Avventure'], ['incontri', 'vaiIncontri', 'Incontri'], ['eco', 'vaiEco', 'Eco del Drago']] : []);
+    const cur = sezione();
+    const v = [['elenco', 'vaiElenco', 'Personaggi']].concat(puoTavolo() ? [['party', 'vaiParty', 'Party Tracker'], ['bestiario', 'vaiBestiario', 'Bestiario'], ['avventure', 'vaiAvventure', 'Avventure'], ['incontri', 'vaiIncontri', 'Incontri'], ['eco', 'vaiEco', 'Eco del Drago']] : []);
     const html = v.map(([k, az, t]) => '<button class="nav-v' + (cur === k ? ' on' : '') + '" data-az="' + az + '">' + t + '</button>').join('');
     if (nav._h !== html) { nav._h = html; nav.innerHTML = html; }
   };
@@ -53,22 +60,44 @@
     const n = DB.personaggi.filter((p) => !p.cestinato).length; const el = $('#barra-info'); if (!el) return;
     if (!C.attivo) { poni(el, erroreSalvataggio ? '<b>⚠ ' + erroreSalvataggio + '</b>' : n + ' personaggi salvati su questo dispositivo'); return; }
     if (!C.utente) { poni(el, ''); return; }
-    const st = C.stato(); const sinc = st.errore ? '<b title="' + esc(st.errore) + '">⚠ non sincronizzato</b>' : st.inCoda ? 'sincronizzo…' : '☁ sincronizzato';
-    poni(el, '<div class="ib-riga"><span class="utente-barra">👤 ' + esc(C.utente.nome) + ' <em>(' + (C.utente.ruolo === 'gestore' ? 'gestore' : 'genitore') + ')</em></span> <span class="sync">' + n + ' personaggi · ' + sinc + '</span></div>'
+    const st = C.stato(); const sinc = isOspite() ? '💾 salvato solo su questo dispositivo' : st.errore ? '<b title="' + esc(st.errore) + '">⚠ non sincronizzato</b>' : st.inCoda ? 'sincronizzo…' : '☁ sincronizzato';
+    poni(el, '<div class="ib-riga"><span class="utente-barra">👤 ' + esc(C.utente.nome) + ' <em>(' + ruoloNome(C.utente.ruolo).toLowerCase() + ')</em></span> <span class="sync">' + n + ' personaggi · ' + sinc + '</span></div>'
       + '<div class="ib-riga"><button class="pic sec chiaro" data-az="vaiProfilo">Profilo</button>' + (C.utente.ruolo === 'gestore' ? ' <button class="pic sec chiaro" data-az="vaiUtenti">Account</button>' : '') + ' <button class="pic sec chiaro" data-az="esci">Esci</button></div>');
   };
 
   const campagne = () => { const m = new Map(); DB.personaggi.forEach((p) => { const c = String(p.campagna || '').trim(); if (c && !m.has(c.toLowerCase())) m.set(c.toLowerCase(), c); }); return [...m.values()].sort((a, b) => a.localeCompare(b, 'it')); };
-  const S = { cesSel: new Set(), vista: 'home', id: null, tab: 'identita', filtro: '', cestino: false };
+  const S = { cesSel: new Set(), vista: 'home', id: null, tab: 'identita', filtro: '', cestino: false, ord: { k: 'giocatore', d: 1 } };
   const corrente = () => trova(S.id);
   const salvaCorrente = () => { const c = corrente(); if (c) { c.aggiornato = new Date().toISOString(); scrivi(); } };
 
   /* ---------- elenco ---------- */
+  /* ordinamento dell'elenco: clic sull'intestazione di una colonna (di nuovo = ordine inverso); i campi vuoti vanno sempre in fondo */
+  const COLONNE = { giocatore: 'Giocatore', creato: 'Creato da', personaggio: 'Personaggio', campagna: 'Campagna', razza: 'Razza', classe: 'Classe / livello', modificato: 'Modificato' };
+  const valOrd = (p, k) => {
+    if (k === 'giocatore') return ((p.giocatore.cognome || '') + ' ' + (p.giocatore.nome || '')).trim();
+    if (k === 'creato') return p.ownerNome || '';
+    if (k === 'personaggio') return p.nome || '';
+    if (k === 'campagna') return p.campagna || '';
+    if (k === 'razza') { const r = D.razza(p.razza); return r ? r.nome : ''; }
+    if (k === 'classe') return M.contaClassi(p).map((c) => c.def.nome).join(' ');
+    return '';
+  };
+  const cmpTxt = (a, b) => String(a).localeCompare(String(b), 'it', { sensitivity: 'base', numeric: true });
+  function confrontaElenco(a, b) {
+    const { k, d } = S.ord; let r = 0;
+    if (k === 'modificato') r = String(a.aggiornato || '').localeCompare(String(b.aggiornato || ''));
+    else if (k === 'classe') {
+      const va = valOrd(a, k), vb = valOrd(b, k); if (!va !== !vb) return va ? -1 : 1;
+      r = cmpTxt(va, vb) || (M.contaClassi(a).reduce((t, c) => t + c.livello, 0) - M.contaClassi(b).reduce((t, c) => t + c.livello, 0));
+    } else { const va = valOrd(a, k), vb = valOrd(b, k); if (!va !== !vb) return va ? -1 : 1; r = cmpTxt(va, vb); }
+    return r * d || cmpTxt(valOrd(a, 'giocatore'), valOrd(b, 'giocatore')) || cmpTxt(a.nome || '', b.nome || '');
+  }
+  const thOrd = (k) => { const on = S.ord.k === k; return '<th class="ord' + (on ? ' on' : '') + '" data-az="ordina" data-k="' + k + '" tabindex="0" role="button" aria-sort="' + (on ? (S.ord.d > 0 ? 'ascending' : 'descending') : 'none') + '" title="Ordina per ' + COLONNE[k].toLowerCase() + '">' + COLONNE[k] + '<span class="fr">' + (on ? (S.ord.d > 0 ? '▲' : '▼') : '↕') + '</span></th>'; };
   function vistaElenco() {
     const f = S.filtro.toLowerCase();
     const lista = DB.personaggi.filter((p) => !!p.cestinato === S.cestino)
       .filter((p) => !f || [p.nome, p.giocatore.nome, p.giocatore.cognome, p.ownerNome || '', p.campagna || ''].join(' ').toLowerCase().includes(f))
-      .sort((a, b) => (a.giocatore.cognome + a.giocatore.nome).localeCompare(b.giocatore.cognome + b.giocatore.nome) || a.nome.localeCompare(b.nome));
+      .sort(confrontaElenco);
     const nCest = DB.personaggi.filter((p) => p.cestinato).length;
     let righe = lista.map((p) => {
       const cl = M.contaClassi(p).map((c) => c.def.nome + ' ' + c.livello).join(' / ');
@@ -81,7 +110,7 @@
       return '<tr>' + (S.cestino ? '<td><input type="checkbox" data-az="cesSel" data-id="' + p.id + '"' + (S.cesSel.has(p.id) ? ' checked' : '') + '></td>' : '') + '<td data-l="Giocatore">' + esc(gio) + '</td>' + (gest ? '<td data-l="Creato da">' + esc(p.ownerNome || '—') + '</td>' : '') + '<td class="pn" data-l="Personaggio"><b>' + esc(p.nome || 'Senza nome') + '</b></td><td data-l="Campagna">' + esc(p.campagna || '') + '</td><td data-l="Razza">' + esc(r ? r.nome : '') + '</td><td data-l="Classe">' + esc(cl) + '</td><td data-l="Modificato">' + data + '</td><td class="az">' + az + '</td></tr>';
     }).join('');
     const tabella = lista.length
-      ? (S.cestino ? '<div class="barra-elenco"><button class="pic sec" data-az="cesTutti">Seleziona tutti</button><button class="pic sec" data-az="cesNessuno">Nessuno</button><button class="pic pericolo" data-az="cesElimina"' + (S.cesSel.size ? '' : ' disabled') + '>🗑 Elimina selezionati (' + S.cesSel.size + ')</button><button class="pic pericolo" data-az="cesSvuota">Svuota tutto il cestino</button></div>' : '') + '<table><thead><tr>' + (S.cestino ? '<th></th>' : '') + '<th>Giocatore</th>' + (C.attivo && C.utente && C.utente.ruolo === 'gestore' ? '<th>Creato da</th>' : '') + '<th>Personaggio</th><th>Campagna</th><th>Razza</th><th>Classe / livello</th><th>Modificato</th><th></th></tr></thead><tbody>' + righe + '</tbody></table>'
+      ? (S.cestino ? '<div class="barra-elenco"><button class="pic sec" data-az="cesTutti">Seleziona tutti</button><button class="pic sec" data-az="cesNessuno">Nessuno</button><button class="pic pericolo" data-az="cesElimina"' + (S.cesSel.size ? '' : ' disabled') + '>🗑 Elimina selezionati (' + S.cesSel.size + ')</button><button class="pic pericolo" data-az="cesSvuota">Svuota tutto il cestino</button></div>' : '') + '<table><thead><tr>' + (S.cestino ? '<th></th>' : '') + thOrd('giocatore') + (C.attivo && C.utente && C.utente.ruolo === 'gestore' ? thOrd('creato') : '') + thOrd('personaggio') + thOrd('campagna') + thOrd('razza') + thOrd('classe') + thOrd('modificato') + '<th></th></tr></thead><tbody>' + righe + '</tbody></table>'
       : '<div class="vuoto">' + (S.cestino ? 'Il cestino è vuoto.' : 'Nessun personaggio ancora. Premi <b>＋ Nuovo personaggio</b> per cominciare.') + '</div>';
     return '<div class="barra-elenco">'
       + '<button data-az="nuovo">＋ Nuovo personaggio</button>'
@@ -90,18 +119,18 @@
       + '<button class="sec" data-az="esporta">⬇ Esporta archivio</button>'
       + '<button class="sec" data-az="importa">⬆ Importa archivio</button>'
       + '</div><div class="card">' + tabella + '</div>'
-      + (C.attivo ? bannerLocali() + '<p class="mute">I personaggi sono salvati <b>online</b> e si ritrovano da qualsiasi dispositivo con il tuo accesso' + (C.utente && C.utente.ruolo === 'gestore' ? ' (come gestore vedi quelli di tutti)' : ' (vedi solo quelli creati da te)') + '. Ogni tanto puoi comunque usare <b>Esporta archivio</b> per tenerne una copia.</p>'
+      + (isOspite() ? '<p class="mute">Da <b>ospite</b> tutto quello che crei (personaggi, Party Tracker, avventure, incontri…) è salvato <b>solo su questo dispositivo</b>, in questo browser: i gestori non lo vedono. Nel bestiario puoi consultare i mostri e aggiungere immagini, che restano online per tutti. Se cambi dispositivo o cancelli i dati del browser lo perdi, quindi ogni tanto usa <b>Esporta archivio</b> e conserva il file.</p>' : C.attivo ? bannerLocali() + '<p class="mute">I personaggi sono salvati <b>online</b> e si ritrovano da qualsiasi dispositivo con il tuo accesso' + (C.utente && C.utente.ruolo === 'gestore' ? ' (come gestore vedi quelli di tutti)' : ' (vedi solo quelli creati da te)') + '. Ogni tanto puoi comunque usare <b>Esporta archivio</b> per tenerne una copia.</p>'
         : '<p class="mute">I personaggi sono salvati <b>in questo browser</b> di questo dispositivo. Per sicurezza, ogni tanto usa <b>Esporta archivio</b> e conserva il file (serve anche per spostare i personaggi su un altro computer).</p>');
   }
 
   /* ---------- accesso online ---------- */
   function bannerLocali() {
-    if (!C.attivo || !C.utente) return '';
+    if (!C.attivo || !C.utente || isOspite()) return '';
     let n = 0; try { if (localStorage.getItem(KEY + ':migrato')) return ''; n = leggi(KEY).personaggi.filter((p) => !p.cestinato).length; } catch (e) { return ''; }
     return n ? '<div class="avviso">Su questo dispositivo ci sono <b>' + n + '</b> personaggi salvati prima dell\'accesso online. <button class="pic oro" data-az="caricaLocali">Caricali online (a nome mio)</button> <button class="pic sec" data-az="ignoraLocali">Non servono</button></div>' : '';
   }
   function vistaLogin() {
-    return '<div class="login card"><img class="logo-login" src="logo-argini-ludici.jpg" alt="Argini Ludici – Compagnia di gioco"><h2>La Forgia degli Eroi</h2><p class="mute">Accesso riservato a gestori e genitori di Argini Ludici.</p>'
+    return '<div class="login card"><img class="logo-login" src="logo-argini-ludici.jpg" alt="Argini Ludici – Compagnia di gioco"><h2>La Forgia degli Eroi</h2><p class="mute">Accesso riservato a gestori, collaboratori e ospiti di Argini Ludici.</p>'
       + (S.msgLogin ? '<div class="avviso">' + esc(S.msgLogin) + '</div>' : '')
       + '<label for="lg-user">Username (o email)</label><input id="lg-user" autocomplete="username" autocapitalize="none" value="' + esc(S.userLogin || '') + '">'
       + '<label for="lg-pass">Password</label><input id="lg-pass" type="password" autocomplete="current-password">'
@@ -109,26 +138,26 @@
       + '<p class="mute">Non hai un accesso? Chiedilo a un gestore di Argini Ludici.</p></div>';
   }
   function vistaUtenti() {
-    const lista = (S.utenti || []).slice().sort((a, b) => (a.ruolo === b.ruolo ? 0 : a.ruolo === 'gestore' ? -1 : 1) || (a.nome || '').localeCompare(b.nome || ''));
+    const lista = (S.utenti || []).slice().sort((a, b) => ((a.ruolo === 'genitore' ? 'collaboratore' : a.ruolo) === (b.ruolo === 'genitore' ? 'collaboratore' : b.ruolo) ? 0 : a.ruolo === 'gestore' ? -1 : b.ruolo === 'gestore' ? 1 : (a.ruolo === 'ospite' ? 1 : -1)) || (a.nome || '').localeCompare(b.nome || ''));
     const righe = lista.map((u) => {
       const io = u.uid === C.utente.uid;
-      return '<tr' + (u.attivo ? '' : ' class="spento"') + '><td><b>' + esc(u.nome || u.username) + '</b>' + (io ? ' <em class="mute">(tu)</em>' : '') + '</td><td>' + esc(u.username || '') + '</td><td>' + (u.ruolo === 'gestore' ? 'Gestore' : 'Genitore') + '</td><td>' + (u.attivo ? 'Attivo' : 'Disattivato') + '</td><td class="az">'
-        + (io ? '' : '<button class="pic sec" data-az="utRuolo" data-uid="' + u.uid + '">' + (u.ruolo === 'gestore' ? 'Rendi genitore' : 'Rendi gestore') + '</button> <button class="pic sec" data-az="utAttivo" data-uid="' + u.uid + '">' + (u.attivo ? 'Disattiva' : 'Riattiva') + '</button> <button class="pic pericolo" data-az="utElimina" data-uid="' + u.uid + '">Elimina accesso</button>')
+      return '<tr' + (u.attivo ? '' : ' class="spento"') + '><td><b>' + esc(u.nome || u.username) + '</b>' + (io ? ' <em class="mute">(tu)</em>' : '') + '</td><td>' + esc(u.username || '') + '</td><td>' + ruoloNome(u.ruolo === 'genitore' ? 'collaboratore' : u.ruolo) + '</td><td>' + (u.attivo ? 'Attivo' : 'Disattivato') + '</td><td class="az">'
+        + (io ? '' : '<select class="pic" data-az="utRuoloSel" data-uid="' + u.uid + '" title="Cambia ruolo">' + Object.keys(RUOLI).map((r) => opt(r, RUOLI[r], r === (u.ruolo === 'genitore' ? 'collaboratore' : u.ruolo))).join('') + '</select> <button class="pic sec" data-az="utAttivo" data-uid="' + u.uid + '">' + (u.attivo ? 'Disattiva' : 'Riattiva') + '</button> <button class="pic pericolo" data-az="utElimina" data-uid="' + u.uid + '">Elimina accesso</button>')
         + (u.username && u.username.includes('@') ? ' <button class="pic sec" data-az="utReset" data-uid="' + u.uid + '">Invia reset password</button>' : '') + '</td></tr>';
     }).join('');
     return '<div class="barra-elenco"><button class="sec" data-az="tornaElenco">← Personaggi</button></div>'
-      + '<div class="card"><h3>Nuovo accesso</h3><p class="mute">Crea l\'accesso di un genitore o di un altro gestore. Comunicagli username e password: potrà cambiare la password dal suo Profilo. Se come username scrivi un indirizzo email, potrà anche usare "Password dimenticata".</p>'
+      + '<div class="card"><h3>Nuovo accesso</h3><p class="mute">Crea l\'accesso di un collaboratore, di un ospite o di un altro gestore. Comunicagli username e password: potrà cambiare la password dal suo Profilo. Se come username scrivi un indirizzo email, potrà anche usare "Password dimenticata".</p>'
       + (S.msgUt ? '<div class="avviso">' + esc(S.msgUt) + '</div>' : '')
       + '<div class="riga"><div class="col"><label>Nome e cognome</label><input id="nu-nome"></div><div class="col"><label>Username (es. mario.rossi) o email</label><input id="nu-user" autocapitalize="none"></div>'
       + '<div class="col"><label>Password (min. 6 caratteri)</label><input id="nu-pass" type="text" autocomplete="off"></div>'
-      + '<div class="col"><label>Ruolo</label><select id="nu-ruolo"><option value="genitore">Genitore (vede solo i suoi personaggi)</option><option value="gestore">Gestore (vede e modifica tutto)</option></select></div></div>'
+      + '<div class="col"><label>Ruolo</label><select id="nu-ruolo"><option value="collaboratore">Collaboratore (vede solo i suoi personaggi, salvati online)</option><option value="ospite">Ospite (salva tutto solo sul proprio dispositivo)</option><option value="gestore">Gestore (vede e modifica tutto)</option></select></div></div>'
       + '<p><button data-az="utCrea">Crea accesso</button></p></div>'
       + '<div class="card"><h3>Accessi (' + lista.length + ')</h3>' + (lista.length ? '<table><thead><tr><th>Nome</th><th>Username</th><th>Ruolo</th><th>Stato</th><th></th></tr></thead><tbody>' + righe + '</tbody></table>' : '<div class="vuoto">Nessun accesso.</div>')
-      + '<p class="mute">«Disattiva» blocca subito l\'accesso senza perdere i personaggi. «Elimina accesso» toglie l\'abilitazione per sempre (i personaggi creati restano visibili ai gestori).</p></div>';
+      + '<p class="mute">«Disattiva» blocca subito l\'accesso (anche a chi è già dentro) senza perdere i personaggi online. Gli ospiti salvano solo sul proprio dispositivo: non vedi né recuperi ciò che creano, puoi solo togliere l\'accesso. «Elimina accesso» toglie l\'abilitazione per sempre (i personaggi creati restano visibili ai gestori).</p></div>';
   }
   function vistaProfilo() {
     return '<div class="barra-elenco"><button class="sec" data-az="tornaElenco">← Personaggi</button></div>'
-      + '<div class="card"><h3>Il mio profilo</h3><p><b>' + esc(C.utente.nome) + '</b> · username <b>' + esc(C.utente.username) + '</b> · ruolo <b>' + (C.utente.ruolo === 'gestore' ? 'gestore' : 'genitore') + '</b></p></div>'
+      + '<div class="card"><h3>Il mio profilo</h3><p><b>' + esc(C.utente.nome) + '</b> · username <b>' + esc(C.utente.username) + '</b> · ruolo <b>' + ruoloNome(C.utente.ruolo).toLowerCase() + '</b></p></div>'
       + '<div class="card"><h3>Cambia password</h3>' + (S.msgPw ? '<div class="avviso">' + esc(S.msgPw) + '</div>' : '')
       + '<div class="riga"><div class="col"><label>Password attuale</label><input id="pw-old" type="password" autocomplete="current-password"></div><div class="col"><label>Nuova password (min. 6 caratteri)</label><input id="pw-new" type="password" autocomplete="new-password"></div></div>'
       + '<p><button data-az="cambiaPw">Cambia password</button></p></div>';
@@ -410,9 +439,8 @@
   /* ---------- LA SCHEDA STAMPABILE ---------- */
   function foglioHTML(ch) { return window.FORGIA_X.foglio(ch, { esc, fmt, metri }); }
   function vistaHome() {
-    const g = !C.attivo || C.utente.ruolo === 'gestore';
     const T = [['nuovo', '🧙', 'Nuovo personaggio', 'Crea un eroe passo dopo passo', 'viola']].concat([['vaiElenco', '🛡️', 'Personaggi', 'Le schede dei giocatori: apri, modifica, stampa', 'blu']])
-      .concat(g ? [['vaiParty', '🧭', 'Party Tracker', 'Il foglio del gruppo da tenere al tavolo', 'verde'], ['vaiBestiario', '🐉', 'Bestiario', 'Cerca i mostri e stampa le loro carte', 'rosso'], ['vaiAvventure', '📜', 'Avventure', 'Raggruppa i mostri di ogni avventura', 'oro'], ['vaiIncontri', '⚔️', 'Incontri', 'Iniziativa, PF e carte dei mostri dell\'incontro', 'rosa'], ['vaiEco', '🎶', 'Eco del Drago', 'Musica, ambienti ed effetti per il tavolo', 'eco']] : []);
+      .concat(puoTavolo() ? [['vaiParty', '🧭', 'Party Tracker', 'Il foglio del gruppo da tenere al tavolo', 'verde'], ['vaiBestiario', '🐉', 'Bestiario', 'Cerca i mostri e stampa le loro carte', 'rosso'], ['vaiAvventure', '📜', 'Avventure', 'Raggruppa i mostri di ogni avventura', 'oro'], ['vaiIncontri', '⚔️', 'Incontri', 'Iniziativa, PF e carte dei mostri dell\'incontro', 'rosa'], ['vaiEco', '🎶', 'Eco del Drago', 'Musica, ambienti ed effetti per il tavolo', 'eco']] : []);
     return '<section class="home"><h1>Che cosa vuoi fare?</h1><div class="home-griglia">'
       + T.map(([az, ic, t, d, col]) => '<button class="home-tile ' + col + '" data-az="' + az + '"><span class="ht-img">' + ic + '</span><b>' + t + '</b><small>' + d + '</small></button>').join('') + '</div></section>';
   }
@@ -455,9 +483,9 @@
     if (C.attivo && !C.utente) app.innerHTML = S.avvio ? '<p class="mute centro">Verifico l\'accesso…</p>' : vistaLogin();
     else if (S.vista === 'home') app.innerHTML = vistaHome();
     else if (S.vista === 'utenti' && C.attivo && C.utente.ruolo === 'gestore') app.innerHTML = vistaUtenti();
-    else if (S.vista === 'bestiario' && (!C.attivo || C.utente.ruolo === 'gestore')) app.innerHTML = window.FORGIA_X.vistaBestiario();
-    else if (S.vista === 'party' && (!C.attivo || C.utente.ruolo === 'gestore')) { app.innerHTML = window.FORGIA_X.vistaParty(); window.FORGIA_X.partyDopoRender(); }
-    else if (S.vista === 'eco' && (!C.attivo || C.utente.ruolo === 'gestore')) window.FORGIA_X.ecoMonta(app);
+    else if (S.vista === 'bestiario' && puoTavolo()) app.innerHTML = window.FORGIA_X.vistaBestiario();
+    else if (S.vista === 'party' && puoTavolo()) { app.innerHTML = window.FORGIA_X.vistaParty(); window.FORGIA_X.partyDopoRender(); }
+    else if (S.vista === 'eco' && puoTavolo()) window.FORGIA_X.ecoMonta(app);
     else if (S.vista === 'profilo' && C.attivo) app.innerHTML = vistaProfilo();
     else if (S.vista === 'elenco') app.innerHTML = vistaElenco();
     else if (corrente()) app.innerHTML = vistaEditor();
@@ -502,7 +530,11 @@
       S.msgUt = 'Creo l\'accesso…'; render();
       C.creaUtente(v).then(() => { S.msgUt = 'Accesso creato per ' + v.nome + '. Username: ' + v.username + ' · Password: ' + v.password; render(); }, (e) => { S.msgUt = e.message; render(); });
     },
-    utRuolo(el) { const u = (S.utenti || []).find((x) => x.uid === el.dataset.uid); if (u && confirm('Cambiare il ruolo di ' + (u.nome || u.username) + '?')) C.aggiornaUtente(u.uid, { ruolo: u.ruolo === 'gestore' ? 'genitore' : 'gestore' }).catch((e) => alert(e.message)); },
+    utRuoloSel(el) {
+      const u = (S.utenti || []).find((x) => x.uid === el.dataset.uid); if (!u) return; const nuovo = el.value;
+      if (confirm('Cambiare il ruolo di ' + (u.nome || u.username) + ' in «' + ruoloNome(nuovo) + '»?' + (nuovo === 'ospite' ? '\n\nDa ospite non vedrà più i personaggi salvati online: lavorerà solo sul suo dispositivo.' : ''))) C.aggiornaUtente(u.uid, { ruolo: nuovo }).catch((e) => alert(e.message));
+      else render();
+    },
     utAttivo(el) { const u = (S.utenti || []).find((x) => x.uid === el.dataset.uid); if (u) C.aggiornaUtente(u.uid, { attivo: !u.attivo }).catch((e) => alert(e.message)); },
     utElimina(el) { const u = (S.utenti || []).find((x) => x.uid === el.dataset.uid); if (u && confirm('Eliminare l\'accesso di ' + (u.nome || u.username) + '? Non potrà più entrare.')) C.eliminaUtente(u.uid).catch((e) => alert(e.message)); },
     utReset(el) { const u = (S.utenti || []).find((x) => x.uid === el.dataset.uid); if (u) C.inviaReset(u.username).then(() => alert('Email di reset inviata a ' + u.username), (e) => alert(e.message)); },
@@ -519,6 +551,7 @@
     cesNessuno() { S.cesSel.clear(); render(); },
     cesElimina() { const n = S.cesSel.size; if (!n || !confirm('Eliminare DEFINITIVAMENTE i ' + n + ' personaggi selezionati? Non si può annullare.')) return; DB.personaggi = DB.personaggi.filter((p) => !(p.cestinato && S.cesSel.has(p.id))); S.cesSel.clear(); scrivi(); render(); },
     cesSvuota() { const n = DB.personaggi.filter((p) => p.cestinato).length; if (!n || !confirm('Svuotare il cestino ed eliminare DEFINITIVAMENTE tutti i ' + n + ' personaggi che contiene? Non si può annullare.')) return; DB.personaggi = DB.personaggi.filter((p) => !p.cestinato); S.cesSel.clear(); scrivi(); render(); },
+    ordina(el) { const k = el.dataset.k; S.ord = S.ord.k === k ? { k, d: -S.ord.d } : { k, d: 1 }; render(); },
     filtro(el) { S.filtro = el.value; const pos = el.selectionStart; render(); const n = $('input[data-az=filtro]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } },
     duplica(el) {
       const o = trova(el.dataset.id); const c = clone(o); c.id = M.uid(); c.nome = (o.nome || 'Senza nome') + ' (copia)'; c.creato = c.aggiornato = new Date().toISOString(); if (C.attivo && C.utente) { c.owner = C.utente.uid; c.ownerNome = C.utente.nome; }
@@ -666,6 +699,7 @@
       render();
     }
   });
+  document.addEventListener('keydown', (e) => { const th = e.target.closest && e.target.closest('th.ord'); if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); azioni.ordina(th); } });
   document.addEventListener('input', (e) => {
     const el = e.target;
     if (el.dataset && el.dataset.az === 'filtro') { azioni.filtro(el); return; }
@@ -708,10 +742,10 @@
     S.avvio = true; C.alSync = infoBarra;
     C.alCambioStato((u, msg) => {
       S.attesa = false; S.avvio = false;
-      if (!u) { window.FORGIA_X.ecoFerma(); window.FORGIA_X.bestiarioReset(); if (KEYATT !== KEY) { try { localStorage.removeItem(KEYATT); } catch (e) { /* ignora */ } } DB = { personaggi: [] }; inviati.clear(); KEYATT = KEY; S.vista = 'home'; S.id = null; if (msg) S.msgLogin = msg; render(); return; }
-      KEYATT = KEY + ':' + u.uid; DB = leggi(KEYATT); DB.personaggi.forEach((p) => inviati.set(p.id, firma(p)));
+      if (!u) { window.FORGIA_X.ecoFerma(); window.FORGIA_X.bestiarioReset(); if (KEYATT !== KEY && !ospiteAtt) { try { localStorage.removeItem(KEYATT); } catch (e) { /* ignora */ } } ospiteAtt = false; DB = { personaggi: [] }; inviati.clear(); KEYATT = KEY; S.vista = 'home'; S.id = null; if (msg) S.msgLogin = msg; render(); return; }
+      KEYATT = KEY + ':' + u.uid; ospiteAtt = u.ruolo === 'ospite'; DB = leggi(KEYATT); DB.personaggi.forEach((p) => inviati.set(p.id, firma(p)));
       S.vista = 'home'; S.id = null; S.msgLogin = '';
-      C.sottoscrivi(applicaRemoto);
+      if (u.ruolo !== 'ospite') C.sottoscrivi(applicaRemoto);
       if (u.ruolo === 'gestore') C.sottoscriviUtenti((l) => { S.utenti = l; if (S.vista === 'utenti') render(); });
       render();
     });

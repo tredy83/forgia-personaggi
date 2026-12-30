@@ -64,3 +64,10 @@ main#app .login .mute:first-of-type{font:700 1.3rem var(--hand);color:var(--terr
 @media(max-width:700px){.testata{flex-wrap:wrap}.testata .logo small{display:none}main#app .login{margin:24px auto;padding:24px 18px}}
 }
 @media screen and (prefers-reduced-motion:reduce){main#app button{transition:none}}
+@media screen{
+main#app th.ord{cursor:pointer;user-select:none;white-space:nowrap}
+main#app th.ord:hover{color:var(--teal)}
+main#app th.ord.on{color:var(--ink)}
+main#app th.ord .fr{margin-left:.35em;font-size:.8em;opacity:.45}
+main#app th.ord.on .fr{opacity:1;color:var(--terra)}
+}

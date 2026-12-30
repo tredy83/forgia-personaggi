@@ -21,6 +21,12 @@
     };
   })();
   const cloud = () => C.attivo && C.utente && C.utente.ruolo === 'gestore';
+  /* Ospite: consulta il bestiario online (sola lettura) e può aggiungere immagini, che restano online per tutti;
+     avventure e incontri li tiene solo sul proprio dispositivo (chiave separata per ogni ospite). */
+  const ospite = () => C.attivo && C.utente && C.utente.ruolo === 'ospite';
+  const online = () => cloud() || ospite();
+  const kAvv = () => (ospite() ? 'avvO:' + C.utente.uid : 'avv');
+  const SOLO_GESTORI = () => { toast('Da ospite puoi consultare il bestiario e aggiungere immagini: le modifiche ai mostri le fanno i gestori.'); };
 
   /* ---------- stato ---------- */
   const B = { mostri: null, carico: false, errore: '', imgIds: new Set(), imgMem: new Map(), avv: [], avvId: null, tab: 'cerca', q: '', tipo: '', tg: '', fo: '', gsMin: '', gsMax: '', sel: null, sc: new Set(), sa: new Set(), dlg: '', modo: 'bes', limite: 40, msg: '', imp: '', opz: { dorso: 'immagine', leggi: 'normale', esemplari: false, ordine: 'nome' }, stampa: '', prep: false };
@@ -42,20 +48,20 @@
     if (B.carico && !forza) return; B.errore = '';
     try {
       let lista = null;
-      if (cloud()) { try { lista = await C.mostriLeggi(); if (lista.length) await kv.set('mostri', lista); } catch (e) { B.errore = e.message; } }
+      if (online()) { try { lista = await C.mostriLeggi(); if (lista.length) await kv.set('mostri', lista); } catch (e) { B.errore = e.message; } }
       if (!lista || !lista.length) lista = (await kv.get('mostri')) || [];
       lista = lista.filter((m) => m.fo !== 'pers');
       let pers = [];
-      if (cloud()) { try { pers = await C.persLeggi(); await kv.set('pers', pers); } catch (e) { B.errore = B.errore || e.message; pers = (await kv.get('pers')) || []; } } else pers = (await kv.get('pers')) || [];
+      if (online()) { try { pers = await C.persLeggi(); await kv.set('pers', pers); } catch (e) { B.errore = B.errore || e.message; pers = (await kv.get('pers')) || []; } } else pers = (await kv.get('pers')) || [];
       let mods = [];
-      if (cloud()) { try { mods = await C.modLeggi(); await kv.set('mod', mods); } catch (e) { B.errore = B.errore || e.message; mods = (await kv.get('mod')) || []; } } else mods = (await kv.get('mod')) || [];
+      if (online()) { try { mods = await C.modLeggi(); await kv.set('mod', mods); } catch (e) { B.errore = B.errore || e.message; mods = (await kv.get('mod')) || []; } } else mods = (await kv.get('mod')) || [];
       const mm = new Map(mods.map((x) => [x.id, x])); lista = lista.map((m) => (mm.has(m.id) ? Object.assign({}, mm.get(m.id), { mod: true }) : m));
       pers.forEach((m) => { m.fo = 'pers'; }); lista = lista.concat(pers);
       lista.forEach((m) => { if (TIPI_FIX[m.tipo]) m.tipo = TIPI_FIX[m.tipo]; });
       B.mostri = lista.slice().sort((a, b) => a.n.localeCompare(b.n, 'it') || (a.id - b.id));
       B.mappa = new Map(B.mostri.map((m) => [m.id, m]));
-      B.imgIds = new Set(cloud() ? await C.imgIndice().catch(async () => (await kv.get('imgids')) || []) : ((await kv.get('imgids')) || []));
-      B.avv = cloud() ? await C.avvLeggi().catch(async () => (await kv.get('avv')) || []) : ((await kv.get('avv')) || []);
+      B.imgIds = new Set(online() ? await C.imgIndice().catch(async () => (await kv.get('imgids')) || []) : ((await kv.get('imgids')) || []));
+      B.avv = cloud() ? await C.avvLeggi().catch(async () => (await kv.get('avv')) || []) : ((await kv.get(kAvv())) || []);
       if (cloud()) { kv.set('imgids', [...B.imgIds]); kv.set('avv', B.avv); }
       const visti = new Set(); const cambiate = [];
       B.avv.forEach((a) => { let n = nomeNorm(a.nome), k = 2; const base = String(a.nome || 'Avventura').trim(); while (visti.has(n)) { a.nome = base + ' (' + k++ + ')'; n = nomeNorm(a.nome); cambiate.push(a); } visti.add(n); });
@@ -68,21 +74,22 @@
     if (B.imgMem.has(id)) return B.imgMem.get(id);
     if (!B.imgIds.has(id)) return null;
     let d = await kv.get('img:' + id);
-    if (!d && cloud()) { try { d = await C.imgLeggi(id); if (d) kv.set('img:' + id, d); } catch (e) { d = null; } }
+    if (!d && online()) { try { d = await C.imgLeggi(id); if (d) kv.set('img:' + id, d); } catch (e) { d = null; } }
     if (d) B.imgMem.set(id, d); return d || null;
   }
   async function salvaImg(id, dataUrl) {
-    if (cloud()) await C.imgScrivi(id, dataUrl);
+    if (online()) await C.imgScrivi(id, dataUrl);
     await kv.set('img:' + id, dataUrl); B.imgMem.set(id, dataUrl); B.imgIds.add(id); await kv.set('imgids', [...B.imgIds]);
   }
   async function togliImg(id) {
+    if (ospite()) { SOLO_GESTORI(); return; }
     if (cloud()) await C.imgElimina(id);
     await kv.del('img:' + id); B.imgMem.delete(id); B.imgIds.delete(id); await kv.set('imgids', [...B.imgIds]);
   }
   async function salvaAvv(a) {
     a.aggiornato = new Date().toISOString();
     if (cloud()) await C.avvScrivi(a);
-    await kv.set('avv', B.avv);
+    await kv.set(kAvv(), B.avv);
   }
   const avvCorr = () => B.avv.find((a) => a.id === B.avvId) || null;
 
@@ -271,7 +278,7 @@
   function dettaglio() {
     const m = B.mappa && B.mappa.get(B.sel); if (!m) return '<div class="vuoto">Scegli un mostro dall\'elenco per vederne la scheda.</div>';
     const img = B.imgMem.get(m.id);
-    return '<div class="bes-det"><div class="bes-az"><button class="oro" data-az="besStampa1" data-id="' + m.id + '">🖨 Stampa la carta</button> <button class="' + (B.sa.has(m.id) ? 'oro' : 'sec') + '" data-az="besAgg" data-id="' + m.id + '">' + (B.sa.has(m.id) ? '✔ Selezionato per l\'avventura (clicca per togliere)' : '＋ Seleziona per aggiungere a un\'avventura') + '</button> <button class="sec" data-az="besModIn" data-id="' + m.id + '">✎ Correggi i dati</button> <button class="sec" data-az="besImg" data-id="' + m.id + '">🖼 ' + (B.imgIds.has(m.id) ? 'Cambia immagine' : 'Carica immagine') + '</button>' + (B.imgIds.has(m.id) ? ' <button class="sec" data-az="besImgTogli" data-id="' + m.id + '">Rimuovi immagine</button>' : '') + ' <a class="pic sec" target="_blank" rel="noopener" href="' + esc(ricercaImg(m)) + '">🔎 Cerca un\'immagine</a></div>'
+    return '<div class="bes-det"><div class="bes-az"><button class="oro" data-az="besStampa1" data-id="' + m.id + '">🖨 Stampa la carta</button> <button class="' + (B.sa.has(m.id) ? 'oro' : 'sec') + '" data-az="besAgg" data-id="' + m.id + '">' + (B.sa.has(m.id) ? '✔ Selezionato per l\'avventura (clicca per togliere)' : '＋ Seleziona per aggiungere a un\'avventura') + '</button> ' + (ospite() ? '' : '<button class="sec" data-az="besModIn" data-id="' + m.id + '">✎ Correggi i dati</button> ') + '<button class="sec" data-az="besImg" data-id="' + m.id + '">🖼 ' + (B.imgIds.has(m.id) ? 'Cambia immagine' : 'Carica immagine') + '</button>' + (B.imgIds.has(m.id) && !ospite() ? ' <button class="sec" data-az="besImgTogli" data-id="' + m.id + '">Rimuovi immagine</button>' : '') + ' <a class="pic sec" target="_blank" rel="noopener" href="' + esc(ricercaImg(m)) + '">🔎 Cerca un\'immagine</a></div>'
       + '<div class="bes-paste" id="bes-paste" tabindex="0">📋 <b>Trovata l\'immagine?</b> Tasto destro → «Copia immagine», poi clicca qui e premi <b>Ctrl+V</b> (oppure trascinala qui sopra). Si salva da sola su ' + esc(m.n) + '.</div>'
       + avvisoInc(m) + (img ? '<img class="bes-foto" src="' + img + '" alt="">' : '') + '<div class="mb mb-sch"><h4>' + esc(m.n) + '</h4><div class="mb-t">' + tipoRiga(m) + '</div><hr class="mb-hr">' + corpoHTML(m) + '</div><p class="mute" style="font-size:.78rem">' + esc(m.fo === 'pers' ? origine(m) : fonte(m).n + ', p. ' + m.pg) + (m.mod && m.fo !== 'pers' ? ' · ✎ scheda corretta a mano' : '') + (m.inc ? ' · ⚠ scheda forse incompleta (azioni non trovate nella lettura del PDF): controlla sul manuale.' : '') + '</p></div>';
   }
@@ -325,10 +332,10 @@
     + '<label><input type="checkbox" data-az="besOpz" data-k="esemplari"' + (B.opz.esemplari ? ' checked' : '') + '> una carta per ogni esemplare</label></div>' + (window.FORGIA_X.dorsoUI ? window.FORGIA_X.dorsoUI() : '');
   const tabDati = () => {
     const n = (B.mostri || []).length; const senza = (B.mostri || []).filter((m) => !B.imgIds.has(m.id));
-    return '<div class="card"><h3>📥 Dati dei mostri</h3><p>' + (n ? '<b>' + n + ' mostri</b> caricati, <b>' + B.imgIds.size + '</b> con immagine.' : 'Nessun mostro caricato.') + '</p>'
+    const blocco = ospite() ? '' : ('<div class="card"><h3>📥 Dati dei mostri</h3><p>' + (n ? '<b>' + n + ' mostri</b> caricati, <b>' + B.imgIds.size + '</b> con immagine.' : 'Nessun mostro caricato.') + '</p>'
       + '<p class="mute">I dati vengono dal file <code>mostri-manuale-dei-mostri.json</code> (consegnato a parte: non è nel sito pubblico). Si importa <b>una sola volta</b> e resta nell\'archivio privato dei gestori' + (cloud() ? ' (online, visibile solo ai gestori)' : ' di questo dispositivo') + '. Gli altri manuali si aggiungono importando un altro file: i mostri già presenti restano, e le avventure non cambiano.</p>'
-      + '<p><button class="oro" data-az="besImporta">⬆ Importa file dei mostri</button> <span class="mute">' + esc(B.imp) + '</span></p></div>'
-      + '<div class="card"><h3>🖼 Immagini</h3><p class="mute">Carica più immagini in una volta: il nome del file deve essere quello del mostro (es. <code>goblin.jpg</code>, <code>drago-rosso-antico.png</code>). Le immagini vengono ridotte e salvate' + (cloud() ? ' online, nell\'archivio privato dei gestori' : ' su questo dispositivo') + '. <b>Usa solo immagini che hai il diritto di usare</b> (tue, libere, o per uso privato al tavolo).</p>'
+      + '<p><button class="oro" data-az="besImporta">⬆ Importa file dei mostri</button> <span class="mute">' + esc(B.imp) + '</span></p></div>');
+    return blocco + '<div class="card"><h3>🖼 Immagini</h3><p class="mute">Carica più immagini in una volta: il nome del file deve essere quello del mostro (es. <code>goblin.jpg</code>, <code>drago-rosso-antico.png</code>). Le immagini vengono ridotte e salvate' + (cloud() ? ' online, nell\'archivio privato dei gestori' : ospite() ? ' online: restano a disposizione di tutti e arricchiscono il bestiario' : ' su questo dispositivo') + '. <b>Usa solo immagini che hai il diritto di usare</b> (tue, libere, o per uso privato al tavolo).</p>'
       + '<p><button class="oro" data-az="besImgBlocco">⬆ Carica immagini (più file)</button> <button class="sec" data-az="besSenzaImgTutti">📋 Elenco di tutti i mostri senza immagine (' + senza.length + ')</button></p><div id="bes-senza"></div><div class="mute">' + esc(B.msgImg || '') + '</div></div>';
   };
   /* ---------- mostri personalizzati (creati a mano dai gestori) ---------- */
@@ -389,7 +396,7 @@
   X.vistaBestiario = function () {
     if (!B.carico) { if (!B.prep) { B.prep = true; carica(); } return '<p class="mute centro">Carico il bestiario…</p>'; }
     const vuoto = !(B.mostri || []).length;
-    const tabs = [['cerca', '🔎 Cerca'], ['avv', '📜 Avventure'], ['nuovo', '✚ Crea mostro'], ['dati', '⚙ Dati e immagini']].map(([id, l]) => '<button class="' + (B.tab === id ? 'attiva' : '') + '" data-az="besTab" data-t="' + id + '">' + l + '</button>').join('');
+    const tabs = [['cerca', '🔎 Cerca'], ['avv', '📜 Avventure']].concat(ospite() ? [['dati', '🖼 Immagini']] : [['nuovo', '✚ Crea mostro'], ['dati', '⚙ Dati e immagini']]).map(([id, l]) => '<button class="' + (B.tab === id ? 'attiva' : '') + '" data-az="besTab" data-t="' + id + '">' + l + '</button>').join('');
     return '<div class="barra-elenco"><b style="font-size:1.1rem">' + (B.modo === 'inc' ? '⚔ Incontri e iniziativa' : '📖 Bestiario del Dungeon Master') + '</b>' + '</div>'
       + (B.errore ? '<div class="avviso">⚠ ' + esc(B.errore) + '</div>' : '')
       + (vuoto && B.tab !== 'dati' && B.modo !== 'inc' ? '<div class="avviso">Il bestiario è vuoto: importa il file dei mostri dalla scheda <b>Dati e immagini</b>. <button class="pic oro" data-az="besTab" data-t="dati">Vai</button></div>' : '')
@@ -532,7 +539,7 @@
       besAvvSel(el) { B.avvId = el.value; B.stampa = ''; render(); },
       async besAvvNuova() { const a = await creaAvv(); if (!a) return; toast('✔ Avventura «' + a.nome + '» creata: ora i mostri con ＋ vanno qui'); ridisegna(); },
       async besAvvNome(el) { const a = avvCorr(); if (!a) return; const nv = el.value.trim().replace(/\s+/g, ' '); if (!nv) { window.alert('Il nome non può essere vuoto.'); el.value = a.nome; return; } if (nomeEsiste(nv, a.id)) { window.alert('Esiste già un\'avventura chiamata «' + nv + '»: scegli un nome diverso.'); el.value = a.nome; return; } a.nome = nv; await salvaAvv(a).catch((e) => { B.errore = e.message; }); const y = window.scrollY; render(); window.scrollTo(0, y); },
-      async besAvvElimina() { const a = avvCorr(); if (!a || !window.confirm('Eliminare l\'avventura «' + a.nome + '»?')) return; B.avv = B.avv.filter((x) => x.id !== a.id); B.avvId = B.avv[0] ? B.avv[0].id : null; if (cloud()) await C.avvElimina(a.id).catch((e) => { B.errore = e.message; }); await kv.set('avv', B.avv); render(); },
+      async besAvvElimina() { const a = avvCorr(); if (!a || !window.confirm('Eliminare l\'avventura «' + a.nome + '»?')) return; B.avv = B.avv.filter((x) => x.id !== a.id); B.avvId = B.avv[0] ? B.avv[0].id : null; if (cloud()) await C.avvElimina(a.id).catch((e) => { B.errore = e.message; }); await kv.set(kAvv(), B.avv); render(); },
       async besQta(el) { const a = avvCorr(); const v = a && a.voci.find((x) => x.id === Number(el.dataset.id)); if (!v) return; v.q = Math.max(1, v.q + Number(el.dataset.d)); await salvaAvv(a).catch((e) => { B.errore = e.message; }); ridisegna(); },
       async besTogliVoce(el) { const a = avvCorr(); if (!a) return; a.voci = a.voci.filter((x) => x.id !== Number(el.dataset.id)); await salvaAvv(a).catch((e) => { B.errore = e.message; }); ridisegna(); },
       besOpz(el) { leggiForm(); B.opz[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value; B.stampa = ''; ridisegna(); },
@@ -590,6 +597,7 @@
     };
     document.addEventListener('input', (e) => { if (e.target.dataset && e.target.dataset.az === 'besQ') az.besQ(e.target); });
     Object.assign(az, X.azioniIncontri({ B, avvCorr, salva: salvaAvv, opzioniStampa, prova, stampaOra, ridisegna: () => ridisegna(), toast, pgs: () => (c.pgs ? c.pgs() : []) }));
+    ['besFmNuovo', 'besFmDaBase', 'besFmDuplica', 'besFmModifica', 'besFmSalva', 'besFmElimina', 'besFmRipristina', 'besModIn', 'besImporta', 'besImgTogli', 'besFmImgTogli'].forEach((k) => { const f = az[k]; if (f) az[k] = function () { if (ospite()) { SOLO_GESTORI(); return undefined; } return f.apply(this, arguments); }; });
     return az;
   };
   X.statoBestiario = () => ({ modo: B.modo, tab: B.tab });
