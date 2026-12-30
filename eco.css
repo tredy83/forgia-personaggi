@@ -1,0 +1,99 @@
+/* Eco del Drago: usa colori e font del tema "sito Argini Ludici" (tema-argini2.css) */
+#eco{max-width:1180px;margin:0 auto;-webkit-user-select:none;user-select:none}
+#eco input{-webkit-user-select:text;user-select:text}
+#eco [hidden]{display:none!important}
+#eco .eco-testa{text-align:center;margin:.6rem 0 1.2rem}
+#eco .eco-kick{font:700 1.5rem var(--hand);color:var(--terra);transform:rotate(-2deg);margin:0}
+#eco .eco-testa h2{font-size:clamp(2.2rem,6vw,3.4rem);font-weight:900;color:var(--ink);text-transform:none;margin:.1rem 0 .5rem}
+#eco .eco-hl{background:linear-gradient(transparent 62%,var(--ochre-l) 62% 92%,transparent 92%);padding:0 .08em}
+#eco .card{margin:0 0 16px;padding:16px 18px;min-width:0}
+#eco h3{font-size:1.25rem;text-transform:none;color:var(--ink);margin:0 0 10px}
+#eco h4{margin:14px 0 0;color:var(--ink2)}
+main#app #eco button{background:var(--paper);color:var(--ink);min-height:44px;padding:8px 14px;touch-action:manipulation}
+main#app #eco button.on{background:var(--ochre)}
+main#app #eco #eco-play{background:var(--terra);color:#fff;font-size:1.1rem;padding:10px 24px}
+main#app #eco #eco-play.on{background:var(--teal)}
+#eco input[type=range]{width:100%;height:36px;accent-color:var(--terra);border:0;background:none;padding:0;border-radius:0}
+#eco input[type=text],#eco select{min-height:44px;padding:8px 12px;width:100%}
+#eco input[type=file]{padding:8px;max-width:100%}
+#eco .eco-barra{display:flex;flex-wrap:wrap;gap:12px;align-items:center;position:sticky;top:8px;z-index:5}
+#eco .eco-barra label{display:flex;gap:10px;align-items:center;flex:1;min-width:190px}
+#eco .eco-msg{color:var(--terra);font-weight:700;margin:0}
+#eco .eco-msg:not(:empty){margin:0 0 12px}
+#eco .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+#eco .row>*{flex:1 1 90px;min-width:0}#eco #eco-kform .row>*{flex-basis:200px}#eco .row>button[id]{flex:0 0 auto!important}
+#eco summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--teal)}
+#eco .keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+main#app #eco .keys>*{display:flex;align-items:center;justify-content:center;text-align:center;min-height:64px;overflow-wrap:anywhere}
+#eco .keys>a{font-weight:700;color:var(--ink);text-decoration:none;background:#cfe0ad;border:2.5px solid var(--ink);border-radius:12px;box-shadow:3px 3px 0 var(--ink);padding:8px 14px}
+#eco .keys>span{grid-column:1/-1;color:var(--ink2);min-height:0!important;justify-content:flex-start!important}
+/* effetti: un colore per gruppo */
+#eco .eco-gruppi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:16px;margin-bottom:16px}
+#eco .gr{background:var(--c);border:3px solid var(--ink);border-radius:18px;box-shadow:5px 5px 0 var(--ink);padding:14px 16px 18px}
+#eco .gr h3{color:#fdf6e3}
+#eco .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+main#app #eco .grid button{padding:6px 2px;min-height:78px;font-size:.86rem;line-height:1.15;overflow-wrap:anywhere}
+#eco .grid b{display:block;font-size:1.65rem;line-height:1.25}
+main#app #eco .grid button:active{background:var(--ochre-l)}
+/* tavola dei luoghi: legno, come il tavolo del sito */
+#eco .eco-col{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start}
+#eco .eco-col>div{min-width:0}
+#eco-wheel{position:relative;width:100%;max-width:380px;aspect-ratio:1;margin:4px auto;border-radius:50%;border:4px solid var(--ink);box-shadow:5px 5px 0 var(--ink);background:repeating-linear-gradient(92deg,rgba(0,0,0,.055) 0 2px,transparent 2px 46px),linear-gradient(160deg,#c99058,#b07846)}
+main#app #eco #eco-wheel button{position:absolute;aspect-ratio:1;border-radius:50%;translate:-50% -50%;padding:0;font-size:.82rem;line-height:1.1}
+#eco-wheel b{display:block;font-size:1.6rem;line-height:1.2}
+#eco-now{position:absolute;inset:37%;display:grid;place-items:center;text-align:center;font:800 1.15rem var(--disp);color:#fff7e0}
+#eco .ends{display:flex;justify-content:space-between;color:var(--ink2);font-size:.85rem}
+#eco .glob{display:grid;grid-template-columns:140px 1fr;gap:12px;align-items:center;margin-bottom:9px}
+main#app #eco .glob button{padding:6px 8px;text-align:left}
+#eco-tri{display:block;width:100%;max-width:280px;margin:auto;touch-action:none;cursor:pointer}
+#eco-tri text{fill:var(--ink);font:700 14px Figtree,sans-serif}
+#eco .item{display:flex;gap:8px;margin-bottom:9px;align-items:center}
+#eco .item>:first-child{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
+#eco .eco-crediti{color:var(--ink2);font-size:.9rem}
+/* barretta nelle altre sezioni */
+.eco-mini{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:60;width:max-content;display:flex;gap:6px;align-items:center;max-width:calc(100vw - 16px);overflow-x:auto;padding:8px 10px;background:#f6eed9;border:3px solid #1d2a2e;border-radius:16px;box-shadow:4px 4px 0 #1d2a2e}
+.eco-mini[hidden]{display:none}
+.eco-mini button{flex:0 0 auto;min-width:44px;min-height:44px;padding:4px 11px;font:700 .92rem Figtree,sans-serif;color:#1d2a2e;background:#fffaf0;border:2px solid #1d2a2e;border-radius:10px;box-shadow:none}
+.eco-mini button:hover{background:#f4d27e;border-color:#1d2a2e;transform:none}
+.eco-mini button.on{background:#e3a22f}
+.eco-mini button.apri{background:#1b6665;color:#fff}
+body.con-eco{padding-bottom:84px}
+@media(max-width:560px){#eco .grid{gap:7px}main#app #eco .grid button{font-size:.76rem}}
+@media print{.eco-mini{display:none!important}body.con-eco{padding-bottom:0}}
+.home-tile.eco{background:linear-gradient(145deg,#3f9f99,#123f3f)}
+/* v1.27: personalizzazione */
+#eco-nuovoluogo{margin-top:16px}
+#eco-wheel button{overflow:hidden;overflow-wrap:anywhere}
+#eco-wheel.griglia{aspect-ratio:auto;max-width:none;border-radius:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px;padding:12px}
+#eco-wheel.griglia #eco-now{display:none}main#app #eco #eco-wheel.griglia button{position:static;width:auto!important;translate:none}
+main#app #eco.modifica .grid button,main#app #eco.modifica #eco-wheel button{border-style:dashed}
+main#app #eco .nascosto{opacity:.45}
+main#app #eco .grid button.continuo::after{content:"∞";display:block;font-size:.8rem;line-height:1;color:var(--ink2)}
+main#app #eco .grid button.on{background:var(--ochre)}
+#eco .gr p{grid-column:1/-1;color:#fdf6e3}
+#eco dialog{position:fixed;inset:0;margin:auto;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:#fdf6e3;color:var(--ink);border:3px solid var(--ink);border-radius:18px;box-shadow:6px 6px 0 var(--ink);padding:18px 20px}
+#eco dialog::backdrop{background:rgba(29,42,46,.6)}
+#eco dialog label{display:block;margin:10px 0}#eco dialog label>input:not([type=checkbox]),#eco dialog label>select{display:block;width:100%;margin-top:4px}
+#eco dialog .spunta{display:flex;gap:10px;align-items:center;min-height:44px;margin:4px 0;color:var(--ink)}#eco .spunta input{width:24px;height:24px;flex:none;accent-color:var(--terra)}
+#eco dialog .nome{flex-wrap:nowrap}#eco dialog .nome label:first-child{flex:0 0 84px}#eco .icona{text-align:center;font-size:1.3rem}
+#eco .strato{display:grid;grid-template-columns:minmax(90px,150px) 1fr auto;gap:12px;align-items:center;min-height:44px}#eco .strato span{overflow-wrap:anywhere}
+#eco .piede{position:sticky;bottom:-18px;display:flex;gap:10px;justify-content:space-between;margin:14px -20px -18px;padding:12px 20px 16px;background:var(--paper2);border-top:3px solid var(--ink)}
+main#app #eco .piede .fatto{background:var(--terra);color:#fff;margin-left:auto}
+/* v1.29: 8 tasti per scheda e + */
+#eco .gr{position:relative}
+#eco .gr h3{padding-right:52px;min-height:40px}
+main#app #eco .gr .piu{position:absolute;top:10px;right:12px;width:44px;min-height:44px;padding:0;font-size:1.5rem;line-height:1;border-radius:50%}
+#eco .scorta{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0 12px}
+/* v1.30: − per togliere i tasti */
+#eco .gr h3{padding-right:104px}
+main#app #eco .gr .meno{position:absolute;top:10px;right:64px;width:44px;min-height:44px;padding:0;font-size:1.5rem;line-height:1;border-radius:50%}
+main#app #eco .gr.togli .grid button{position:relative;border-style:dashed}
+main#app #eco .gr.togli .grid button::before{content:"✕";position:absolute;top:2px;right:6px;font-size:1rem;font-weight:700;color:#a32020}
+/* v1.31: descrizioni e schede allineate */
+#eco .eco-info{font-size:.88rem;line-height:1.45;margin:-4px 0 10px}
+#eco .eco-col{align-items:stretch;margin-bottom:16px}
+#eco .eco-col>div{display:flex;flex-direction:column;gap:16px}
+#eco .eco-col>div>.card{margin:0}
+#eco .eco-col>div>.card:last-child,#eco .eco-col>div>.card:has(+#eco-copia[hidden]){flex:1}
+@media(min-width:700px) and (max-width:1023px){#eco .eco-col{grid-template-columns:1fr 1fr}#eco .eco-col>div:last-child{grid-column:1/-1}}
+@media(min-width:900px){#eco .gr:last-child:nth-child(odd){grid-column:1/-1}#eco .gr:last-child:nth-child(odd) .grid{grid-template-columns:repeat(8,1fr)}}

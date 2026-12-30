@@ -34,6 +34,7 @@
   const sezione = () => {
     if (S.vista === 'home') return 'home';
     if (S.vista === 'party') return 'party';
+    if (S.vista === 'eco') return 'eco';
     if (S.vista === 'bestiario') { const B = window.FORGIA_X.statoBestiario ? window.FORGIA_X.statoBestiario() : {}; return B.modo === 'inc' ? 'incontri' : (B.tab === 'avv' ? 'avventure' : 'bestiario'); }
     if (S.vista === 'elenco' || S.vista === 'editor') return 'elenco';
     return '';
@@ -42,7 +43,7 @@
     const nav = $('#barra-nav'); if (!nav) return;
     if (C.attivo && !C.utente) { nav.innerHTML = ''; return; }
     const g = !C.attivo || C.utente.ruolo === 'gestore'; const cur = sezione();
-    const v = [['elenco', 'vaiElenco', 'Personaggi']].concat(g ? [['party', 'vaiParty', 'Party Tracker'], ['bestiario', 'vaiBestiario', 'Bestiario'], ['avventure', 'vaiAvventure', 'Avventure'], ['incontri', 'vaiIncontri', 'Incontri']] : []);
+    const v = [['elenco', 'vaiElenco', 'Personaggi']].concat(g ? [['party', 'vaiParty', 'Party Tracker'], ['bestiario', 'vaiBestiario', 'Bestiario'], ['avventure', 'vaiAvventure', 'Avventure'], ['incontri', 'vaiIncontri', 'Incontri'], ['eco', 'vaiEco', 'Eco del Drago']] : []);
     const html = v.map(([k, az, t]) => '<button class="nav-v' + (cur === k ? ' on' : '') + '" data-az="' + az + '">' + t + '</button>').join('');
     if (nav._h !== html) { nav._h = html; nav.innerHTML = html; }
   };
@@ -411,7 +412,7 @@
   function vistaHome() {
     const g = !C.attivo || C.utente.ruolo === 'gestore';
     const T = [['nuovo', '🧙', 'Nuovo personaggio', 'Crea un eroe passo dopo passo', 'viola']].concat([['vaiElenco', '🛡️', 'Personaggi', 'Le schede dei giocatori: apri, modifica, stampa', 'blu']])
-      .concat(g ? [['vaiParty', '🧭', 'Party Tracker', 'Il foglio del gruppo da tenere al tavolo', 'verde'], ['vaiBestiario', '🐉', 'Bestiario', 'Cerca i mostri e stampa le loro carte', 'rosso'], ['vaiAvventure', '📜', 'Avventure', 'Raggruppa i mostri di ogni avventura', 'oro'], ['vaiIncontri', '⚔️', 'Incontri', 'Iniziativa, PF e carte dei mostri dell\'incontro', 'rosa']] : []);
+      .concat(g ? [['vaiParty', '🧭', 'Party Tracker', 'Il foglio del gruppo da tenere al tavolo', 'verde'], ['vaiBestiario', '🐉', 'Bestiario', 'Cerca i mostri e stampa le loro carte', 'rosso'], ['vaiAvventure', '📜', 'Avventure', 'Raggruppa i mostri di ogni avventura', 'oro'], ['vaiIncontri', '⚔️', 'Incontri', 'Iniziativa, PF e carte dei mostri dell\'incontro', 'rosa'], ['vaiEco', '🎶', 'Eco del Drago', 'Musica, ambienti ed effetti per il tavolo', 'eco']] : []);
     return '<section class="home"><h1>Che cosa vuoi fare?</h1><div class="home-griglia">'
       + T.map(([az, ic, t, d, col]) => '<button class="home-tile ' + col + '" data-az="' + az + '"><span class="ht-img">' + ic + '</span><b>' + t + '</b><small>' + d + '</small></button>').join('') + '</div></section>';
   }
@@ -427,7 +428,7 @@
   window.FORGIA_X.stampaPronta = stampaPronta;
   ['uff_1.jpg', 'uff_2.jpg', 'uff_3.jpg', 'logo-argini-bn.png'].forEach((u) => { const i = new Image(); i.src = u; });
   /* ---------- rendering ---------- */
-  const NAV_USCITA = new Set(['vaiHome', 'vaiElenco', 'vaiParty', 'vaiBestiario', 'vaiAvventure', 'vaiIncontri', 'vaiUtenti', 'vaiProfilo', 'tornaElenco', 'esci', 'apri', 'apriLivelli', 'nuovo']);
+  const NAV_USCITA = new Set(['vaiHome', 'vaiElenco', 'vaiParty', 'vaiBestiario', 'vaiAvventure', 'vaiIncontri', 'vaiEco', 'vaiUtenti', 'vaiProfilo', 'tornaElenco', 'esci', 'apri', 'apriLivelli', 'nuovo']);
   function chiediBozza(ch, prosegui) {
     const o = document.createElement('div'); o.className = 'zoom-rit no-print'; o.style.cursor = 'default';
     o.innerHTML = '<div class="dlg-bozza"><h3>Personaggio non salvato</h3><p>«' + esc(ch.nome || 'Senza nome') + '» non è ancora stato salvato. Vuoi salvarlo prima di uscire?</p>'
@@ -456,11 +457,13 @@
     else if (S.vista === 'utenti' && C.attivo && C.utente.ruolo === 'gestore') app.innerHTML = vistaUtenti();
     else if (S.vista === 'bestiario' && (!C.attivo || C.utente.ruolo === 'gestore')) app.innerHTML = window.FORGIA_X.vistaBestiario();
     else if (S.vista === 'party' && (!C.attivo || C.utente.ruolo === 'gestore')) { app.innerHTML = window.FORGIA_X.vistaParty(); window.FORGIA_X.partyDopoRender(); }
+    else if (S.vista === 'eco' && (!C.attivo || C.utente.ruolo === 'gestore')) window.FORGIA_X.ecoMonta(app);
     else if (S.vista === 'profilo' && C.attivo) app.innerHTML = vistaProfilo();
     else if (S.vista === 'elenco') app.innerHTML = vistaElenco();
     else if (corrente()) app.innerHTML = vistaEditor();
     else { S.vista = 'elenco'; app.innerHTML = vistaElenco(); }
     infoBarra();
+    window.FORGIA_X.ecoAggiorna();
   }
 
   function nuovoPG() {
@@ -640,6 +643,7 @@
   Object.assign(azioni, window.FORGIA_X.azioni({ S, corrente, salvaCorrente, render }));
   Object.assign(azioni, window.FORGIA_X.azioniBestiario({ S, render, pgs: () => DB.personaggi }));
   Object.assign(azioni, window.FORGIA_X.azioniParty({ S, render, pgs: () => DB.personaggi, scrivi, trova }));
+  Object.assign(azioni, window.FORGIA_X.azioniEco({ S, render }));
 
   /* ---------- eventi ---------- */
   document.addEventListener('click', (e) => {
@@ -704,7 +708,7 @@
     S.avvio = true; C.alSync = infoBarra;
     C.alCambioStato((u, msg) => {
       S.attesa = false; S.avvio = false;
-      if (!u) { window.FORGIA_X.bestiarioReset(); if (KEYATT !== KEY) { try { localStorage.removeItem(KEYATT); } catch (e) { /* ignora */ } } DB = { personaggi: [] }; inviati.clear(); KEYATT = KEY; S.vista = 'home'; S.id = null; if (msg) S.msgLogin = msg; render(); return; }
+      if (!u) { window.FORGIA_X.ecoFerma(); window.FORGIA_X.bestiarioReset(); if (KEYATT !== KEY) { try { localStorage.removeItem(KEYATT); } catch (e) { /* ignora */ } } DB = { personaggi: [] }; inviati.clear(); KEYATT = KEY; S.vista = 'home'; S.id = null; if (msg) S.msgLogin = msg; render(); return; }
       KEYATT = KEY + ':' + u.uid; DB = leggi(KEYATT); DB.personaggi.forEach((p) => inviati.set(p.id, firma(p)));
       S.vista = 'home'; S.id = null; S.msgLogin = '';
       C.sottoscrivi(applicaRemoto);
